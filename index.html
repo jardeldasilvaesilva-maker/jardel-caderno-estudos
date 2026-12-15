@@ -69,6 +69,7 @@ h2.sec{font-size:20px;margin:20px 0 10px}
 .tool{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:16px;min-width:72px;min-height:60px;padding:6px 8px;font-size:14px;font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tool .ic{font-size:22px;line-height:1}
 .tool.sel{border-color:var(--orange);background:#fff7ed;color:var(--orange2)}
+.tool.beautify{min-width:132px;border-width:3px}.tool.beautify small{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
 .swatch{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 .swatch.sel{box-shadow:0 0 0 4px var(--orange)}
 .tsep{flex:0 0 auto;width:2px;height:44px;background:var(--line);border-radius:2px}
@@ -108,7 +109,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v3 — selecionar, copiar, mover e redimensionar rabisco</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v4 — ajeitar desenho: linha reta, formas certinhas e traço suave</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -161,6 +162,7 @@ let notebooks=[],pages=[],curNb=null,cur=null;
 let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
 let undoStack=[],redoStack=[];
 let selection=null,tempRect=null,moveArmed=false;
+let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 let clipSel=null;try{clipSel=JSON.parse(localStorage.getItem("jardel-notes-clipboard")||"null")}catch(e){}
 const imgCache={};
 
@@ -458,6 +460,120 @@ async function saveNow(force){
  $("#saveState").textContent="Salvo ✓ "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
 }
 
+
+/* ---------------- Ajeitar desenho (beautify) ---------------- */
+const distPt=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function pathLength(pts){let L=0;for(let i=1;i<pts.length;i++)L+=distPt(pts[i-1],pts[i]);return L}
+function simplifyPts(pts,eps){
+ if(pts.length<3)return pts.slice();
+ const keep=new Array(pts.length).fill(false);keep[0]=keep[pts.length-1]=true;
+ const stack=[[0,pts.length-1]];
+ while(stack.length){const [a,b]=stack.pop();const A=pts[a],B=pts[b],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1;
+  let far=-1,farD=eps;
+  for(let i=a+1;i<b;i++){const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+B[0]*A[1]-B[1]*A[0])/len;
+   if(d>farD){farD=d;far=i}}
+  if(far>0){keep[far]=true;stack.push([a,far],[far,b])}}
+ return pts.filter((_,i)=>keep[i]);
+}
+function smoothPts(pts){
+ // Chaikin leve, preservando cantos vivos (letras como A, N, 4 continuam legíveis)
+ let out=simplifyPts(pts,1.6);
+ for(let pass=0;pass<2;pass++){
+  if(out.length<3)break;
+  const next=[out[0]];
+  for(let i=1;i<out.length-1;i++){
+   const a=out[i-1],b=out[i],c=out[i+1];
+   const v1=[b[0]-a[0],b[1]-a[1]],v2=[c[0]-b[0],c[1]-b[1]];
+   const m1=Math.hypot(...v1)||1,m2=Math.hypot(...v2)||1;
+   const cos=(v1[0]*v2[0]+v1[1]*v2[1])/(m1*m2);
+   if(cos<0.25){next.push(b)} // canto vivo: mantém
+   else{next.push([b[0]*0.75+a[0]*0.25,b[1]*0.75+a[1]*0.25],[b[0]*0.75+c[0]*0.25,b[1]*0.75+c[1]*0.25])}
+  }
+  next.push(out[out.length-1]);out=next;
+ }
+ return out;
+}
+function snapLine(a,b){
+ let dx=b[0]-a[0],dy=b[1]-a[1];const len=Math.hypot(dx,dy);
+ const ang=Math.atan2(dy,dx),step=Math.PI/4;
+ const snapped=Math.round(ang/step)*step;
+ if(Math.abs(ang-snapped)<0.12){dx=Math.cos(snapped)*len;dy=Math.sin(snapped)*len;b=[a[0]+dx,a[1]+dy]}
+ return [a,b];
+}
+function arrowPts(start,tip,barbLen){
+ const ang=Math.atan2(tip[1]-start[1],tip[0]-start[0]);
+ const b1=[tip[0]+Math.cos(ang+2.65)*barbLen,tip[1]+Math.sin(ang+2.65)*barbLen];
+ const b2=[tip[0]+Math.cos(ang-2.65)*barbLen,tip[1]+Math.sin(ang-2.65)*barbLen];
+ return [start,tip,b1,tip.slice(),b2];
+}
+function beautifyStroke(st){
+ if(!beautify||st.t==="eraser"||st.t==="text"||!st.pts||st.pts.length<3)return null;
+ const pts=st.pts,a=pts[0],b=pts[pts.length-1];
+ const bb=strokeBBox(st),w=bb.x2-bb.x1,h=bb.y2-bb.y1,diag=Math.hypot(w,h);
+ const total=pathLength(pts),chord=distPt(a,b);
+ const closed=chord<Math.max(45,diag*0.28)&&w>55&&h>55;
+ // Seta: trecho reto e comprido terminando em ponta com volta (barbela)
+ if(!closed&&total>200){
+  const simp=simplifyPts(pts,diag*0.035);
+  for(let i=1;i<simp.length-1;i++){
+   const shaft=pathLength(simp.slice(0,i+1)),rest=pathLength(simp.slice(i));
+   if(shaft<170||rest<25||rest>shaft*0.55)continue;
+   const tip=simp[i],start=simp[0];
+   // o trecho inicial precisa ser quase reto
+   let maxDev=0;const dx=tip[0]-start[0],dy=tip[1]-start[1],sl=Math.hypot(dx,dy)||1;
+   for(const q of simp.slice(0,i+1))maxDev=Math.max(maxDev,Math.abs(dy*q[0]-dx*q[1]+tip[0]*start[1]-tip[1]*start[0])/sl);
+   if(maxDev>Math.max(16,sl*0.09))continue;
+   const v1=[tip[0]-simp[i-1][0],tip[1]-simp[i-1][1]],v2=[simp[i+1][0]-tip[0],simp[i+1][1]-tip[1]];
+   const cos=(v1[0]*v2[0]+v1[1]*v2[1])/((Math.hypot(...v1)||1)*(Math.hypot(...v2)||1));
+   if(cos>-0.35)continue; // precisa "voltar" na ponta
+   const barb=Math.max(30,Math.min(95,Math.max(rest*0.75,sl*0.18)));
+   st.pts=arrowPts(start,tip,barb);st.shape="seta";return "seta";
+  }
+ }
+ // Linha torta -> reta (com encaixe horizontal/vertical/diagonal)
+ if(!closed&&chord>75){
+  let maxDev=0;const dx=b[0]-a[0],dy=b[1]-a[1];
+  for(const q of pts)maxDev=Math.max(maxDev,Math.abs(dy*q[0]-dx*q[1]+b[0]*a[1]-b[1]*a[0])/chord);
+  if(maxDev<Math.max(14,chord*0.085)&&total<chord*1.22){
+   st.pts=snapLine(a,b);st.shape="linha";return "linha";
+  }
+ }
+ if(closed){
+  // Quadrado/retângulo: poucos cantos no contorno simplificado
+  let poly=simplifyPts(pts,diag*0.055);
+  if(poly.length>1&&distPt(poly[0],poly[poly.length-1])<diag*0.2)poly=poly.slice(0,-1);
+  const aspect=w/Math.max(1,h);
+  if(poly.length>=3&&poly.length<=5&&aspect>0.45&&aspect<2.2){
+   let x1=bb.x1+10,y1=bb.y1+10,x2=bb.x2-10,y2=bb.y2-10;
+   if(aspect>0.8&&aspect<1.25){const side=(x2-x1+y2-y1)/2,cx=(x1+x2)/2,cy=(y1+y2)/2;
+    x1=cx-side/2;x2=cx+side/2;y1=cy-side/2;y2=cy+side/2}
+   st.pts=[[x1,y1],[x2,y1],[x2,y2],[x1,y2],[x1,y1]];
+   st.shape=(aspect>0.8&&aspect<1.25)?"quadrado":"retangulo";return st.shape;
+  }
+  // Círculo/elipse: pontos perto da elipse da caixa envolvente
+  const cx=(bb.x1+bb.x2)/2,cy=(bb.y1+bb.y2)/2,rx=Math.max(20,w/2-8),ry=Math.max(20,h/2-8);
+  let err=0;for(const q of pts){const v=Math.hypot((q[0]-cx)/rx,(q[1]-cy)/ry);err+=Math.abs(v-1)}
+  err/=pts.length;
+  if(err<0.24){
+   const rr=(aspect>0.8&&aspect<1.25)?(rx+ry)/2:null;
+   st.pts=Array.from({length:49},(_,i)=>{const t=i/48*Math.PI*2;
+    return [cx+Math.cos(t)*(rr||rx),cy+Math.sin(t)*(rr||ry)]});
+   st.shape=rr?"circulo":"elipse";return st.shape;
+  }
+ }
+ // Letra/número/rabisco comum: só suaviza, sem deformar
+ st.pts=smoothPts(pts);st.shape="suave";return "suave";
+}
+let lastBeautifyToast=0;
+function finishDrawing(st,name){
+ const kind=beautifyStroke(st);
+ if(kind&&kind!=="suave"&&Date.now()-lastBeautifyToast>4000){
+  lastBeautifyToast=Date.now();
+  toast("✨ Ajeitei o desenho ("+kind+"). Se não quiser, desligue “Ajeitar desenho”.");
+ }
+ redrawInk(name);scheduleSave();
+}
+
 /* ---------------- Drawing / pinch / pan ---------------- */
 function pos(e,canvas){const r=canvas.getBoundingClientRect();
  return [ (e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*canvas.height ]}
@@ -581,7 +697,7 @@ for(const name of ["main","scratch"]){
    }
    selDrag=null;
   }
-  if(drawing&&pointers.size===0){drawing=null;scheduleSave()}
+  if(drawing&&pointers.size===0){const done=drawing;drawing=null;finishDrawing(done,name)}
  };
  canvas.addEventListener("pointerup",end);
  canvas.addEventListener("pointercancel",end);
@@ -605,7 +721,8 @@ $("#btnClearScratch").onclick=async()=>{
 const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
- +`<span class="tsep"></span>
+ +`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button>
+  <span class="tsep"></span>
   <button class="tool" id="tbUndo"><span class="ic">↩️</span>Desfazer</button>
   <button class="tool" id="tbRedo"><span class="ic">↪️</span>Refazer</button>
   <span class="tsep"></span>
@@ -621,6 +738,8 @@ function buildToolbar(){
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool==="eraser"||tool==="hand")tool="pen";buildToolbar()});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
  $("#customColor").oninput=e=>{color=e.target.value};
+ $("#tbBeautify").onclick=()=>{beautify=!beautify;localStorage.setItem("jardel-notes-beautify",beautify?"1":"0");buildToolbar();
+  toast(beautify?"✨ Ajeitar desenho LIGADO: linha torta fica reta e círculo/quadrado/seta ficam certinhos.":"Ajeitar desenho desligado: o traço fica do seu jeito.")};
  $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
  $("#tbScratch").onclick=()=>{cur.scratchOn=!cur.scratchOn;$("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);buildToolbar();scheduleSave();
   if(cur.scratchOn)setTimeout(()=>$("#scratchBlock").scrollIntoView({behavior:"smooth"}),80)};
@@ -735,7 +854,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
  <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar. O botão <b>✋ Mover</b> arrasta a página.</p>
  <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
- <p>7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>7️⃣ Com <b>✨ Ajeitar desenho</b> ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque no botão para ligar/desligar.</p>
+ <p>8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
