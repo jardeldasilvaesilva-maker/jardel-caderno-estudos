@@ -434,6 +434,10 @@ input[type=color]{width:44px;height:44px;min-height:44px}
 #sheetScratch canvas{width:100%;height:100%}
 #editor.zooming .edtop,#editor.zooming .tabbar,#editor.zooming .pagenav,#editor.zooming .toolbar,#editor.zooming .chromeHandle{opacity:.12;pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #editor.panningDoc canvas.ink{cursor:grabbing}
+#zoomBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:none;gap:6px;background:rgba(8,63,58,.88);padding:6px;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+#zoomBar.on{display:flex}
+#zoomBar button{border:0;border-radius:999px;padding:12px 14px;font-weight:900;font-size:15px;background:rgba(255,255,255,.14);color:#fff;touch-action:manipulation;white-space:nowrap}
+#zoomBar button.sel{background:#ff7a1a}
 </style>
 <style>
 #updateBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:200;background:#083f3a;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:94vw;display:flex;gap:10px;align-items:center;font-weight:700}
@@ -483,7 +487,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v19 — atualização automática ao abrir</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v20 — no zoom, 1 dedo move pra todo lado</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -527,6 +531,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
   <div id="sideScroll" role="scrollbar" aria-label="Barra de rolagem lateral: arraste para rolar o documento" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" title="Arraste para rolar"><div id="sideScrollThumb"></div></div>
   </div>
 
+  <div id="zoomBar" aria-label="Controles do zoom"><button id="zbHand">✋ Mover</button><button id="zbPen">✏️ Rabiscar</button><button id="zbCenter">◎ Centro</button><button id="zbFit">⛶ Ajustar</button></div>
   <button id="chromeTop" class="chromeHandle" aria-label="Esconder ou mostrar barras de cima" aria-expanded="true" title="Esconder/mostrar barras de cima">⌃</button>
   <button id="chromeBottom" class="chromeHandle" aria-label="Esconder ou mostrar ferramentas da lateral" aria-expanded="true" title="Esconder/mostrar ferramentas da lateral">‹</button>
   <button id="sideHandle" aria-label="Mostrar ou esconder botões da lateral" aria-expanded="false" title="Botões">‹</button>
@@ -566,7 +571,7 @@ const W=1100, SCRATCH_H=760;
 const COLORS=["#111827","#dc2626","#2563eb","#059669","#f97316","#7c3aed","#db2777","#92400e"];
 const NB_COLORS=["#0b4f47","#b45309","#1d4ed8","#be185d","#6d28d9","#047857","#b91c1c","#334155"];
 let notebooks=[],pages=[],curNb=null,cur=null;
-let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
+let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main",zoomPan=true;
 let undoStack=[],redoStack=[];
 let fullMode=localStorage.getItem("jardel-notes-full")==="1";
 let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-tabs")||"[]")}catch(e){tabs=[]}
@@ -1189,9 +1194,9 @@ function setFullMode(on){
 function toggleRail(){
  const ed=$("#editor");ed.classList.toggle("controls-on");syncRail();
 }
-function fitZoom(announce=true){zoom=1;applyZoom();const vp=$("#viewport");if(vp){vp.scrollTop=0;vp.scrollLeft=0}queueSideScroll();if(announce)toast("🔎 Zoom ajustado à tela (100%)")}
-function centerDoc(announce=true){const vp=$("#viewport");if(!vp)return;vp.scrollLeft=Math.max(0,(vp.scrollWidth-vp.clientWidth)/2);if(zoom<=1.01)vp.scrollTop=0;queueSideScroll();if(announce)toast("◎ Documento centralizado")}
-function zoomTo(nz,clientX,clientY){const vp=$("#viewport"),zw=$("#zoomWrap");if(!vp||!zw){zoom=nz;applyZoom();return}const r=vp.getBoundingClientRect();const px=clientX==null?r.left+r.width/2:clientX,py=clientY==null?r.top+r.height/2:clientY;const before=zw.getBoundingClientRect();const fx=before.width?(px-before.left)/before.width:0,fy=before.height?(py-before.top)/before.height:0;zoom=Math.max(1,Math.min(4,nz));applyZoom();const after=zw.getBoundingClientRect();vp.scrollLeft+=(after.left+fx*after.width)-px;vp.scrollTop+=(after.top+fy*after.height)-py;queueSideScroll()}
+function fitZoom(announce=true){zoom=1;zoomPan=false;applyZoom();const vp=$("#viewport");if(vp){vp.scrollTop=0;vp.scrollLeft=0}queueSideScroll();if(announce)toast("🔎 Zoom ajustado à tela (100%)")}
+function centerDoc(announce=true){const vp=$("#viewport");if(!vp)return;vp.scrollLeft=Math.max(0,(vp.scrollWidth-vp.clientWidth)/2);vp.scrollTop=Math.max(0,(vp.scrollHeight-vp.clientHeight)/2);queueSideScroll();if(announce)toast("◎ Documento centralizado")}
+function zoomTo(nz,clientX,clientY){const vp=$("#viewport"),zw=$("#zoomWrap");if(!vp||!zw){zoom=nz;applyZoom();return}const r=vp.getBoundingClientRect();const px=clientX==null?r.left+r.width/2:clientX,py=clientY==null?r.top+r.height/2:clientY;const before=zw.getBoundingClientRect();const fx=before.width?(px-before.left)/before.width:0,fy=before.height?(py-before.top)/before.height:0;zoom=Math.max(1,Math.min(4,nz));if(zoom>1.01)zoomPan=true;applyZoom();const after=zw.getBoundingClientRect();vp.scrollLeft+=(after.left+fx*after.width)-px;vp.scrollTop+=(after.top+fy*after.height)-py;queueSideScroll()}
 function closeEditor(){if(readingMode)setReading(false);if(fullMode)setFullMode(false);snapshotTab();saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
 $("#btnBack").onclick=closeEditor;
 $("#btnFull").onclick=()=>setFullMode(true);
@@ -1200,12 +1205,20 @@ $("#railExit").onclick=()=>setFullMode(false);
 $("#railBack").onclick=closeEditor;
 $("#railPrev").onclick=()=>goPage(-1);
 $("#railNext").onclick=()=>goPage(1);
-document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.railTool;buildToolbar();syncRail();
+document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.railTool;zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
  if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
  if(tool==="eraser")toast("🧽 Borracha pronta.");});
 $("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
 $("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoomTo(zoom*1.3);toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — arraste com ✋ Mover ou pinça. ◎ centraliza.":""))};
 $("#railCenter").onclick=()=>centerDoc(true);
+$("#zbHand").onclick=()=>{tool="hand";zoomPan=true;buildToolbar();applyZoom();toast("✋ Arraste com 1 dedo pra todo lado, sem rabiscar")};
+$("#zbPen").onclick=()=>{tool="pen";zoomPan=false;buildToolbar();applyZoom();toast("✏️ Rabiscar no zoom. ✋ Mover volta a arrastar")};
+$("#zbCenter").onclick=()=>centerDoc(true);
+$("#zbFit").onclick=()=>fitZoom(true);
+(()=>{const vp=$("#viewport");let bg=null;
+ vp.addEventListener("pointerdown",e=>{if(zoom<=1.01||e.target.closest("canvas,button"))return;bg={id:e.pointerId,x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};try{vp.setPointerCapture(e.pointerId)}catch(err){}});
+ vp.addEventListener("pointermove",e=>{if(!bg||e.pointerId!==bg.id)return;vp.scrollLeft=bg.sl-(e.clientX-bg.x);vp.scrollTop=bg.st-(e.clientY-bg.y);queueSideScroll()});
+ ["pointerup","pointercancel"].forEach(ev=>vp.addEventListener(ev,()=>bg=null));})();
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!cur)return;if(readingMode)setReading(false);else if(fullMode)setFullMode(false)});
 $("#btnPrevPage").onclick=()=>goPage(-1);
 $("#btnNextPage").onclick=()=>goPage(1);
@@ -1396,7 +1409,7 @@ for(const name of ["main","scratch"]){
    return;
   }
   if(readingMode){if(laserMode)moveLaser(e);return}
-  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop,t:Date.now(),moved:0};document.body.classList.add("panning");$("#editor").classList.add("panningDoc");return}
+  if(tool==="hand"||(zoom>1.01&&zoomPan&&e.pointerType!=="pen")){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop,t:Date.now(),moved:0};document.body.classList.add("panning");$("#editor").classList.add("panningDoc");return}
   const p=pos(e,canvas);
   if(tool==="tape"){
    const hit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
@@ -1514,7 +1527,7 @@ for(const name of ["main","scratch"]){
  canvas.addEventListener("pointerup",end);
  canvas.addEventListener("pointercancel",end);
 }
-function applyZoom(){zoom=Math.max(1,Math.min(4,zoom||1));const vp=$("#viewport"),zw=$("#zoomWrap");if(zw){zw.style.margin="0";zw.style.maxWidth="none";zw.style.width=(vp&&vp.clientWidth?Math.round(vp.clientWidth*zoom)+"px":(zoom*100)+"%")}const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
+function applyZoom(){zoom=Math.max(1,Math.min(4,zoom||1));const vp=$("#viewport"),zw=$("#zoomWrap");if(zw){zw.style.margin="0";zw.style.maxWidth="none";zw.style.width=(vp&&vp.clientWidth?Math.round(vp.clientWidth*zoom)+"px":(zoom*100)+"%")}const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";const zb=$("#zoomBar");if(zb){zb.classList.toggle("on",zoom>1.01&&!!cur);const h=$("#zbHand"),pn=$("#zbPen");if(h)h.classList.toggle("sel",tool==="hand"||zoomPan);if(pn)pn.classList.toggle("sel",tool!=="hand"&&!zoomPan)}if(typeof queueSideScroll==="function")queueSideScroll()}
 window.addEventListener("resize",()=>{if(cur)applyZoom()});
 function pushUndo(){
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
@@ -1563,14 +1576,14 @@ function buildToolbar(){
    +`</span><input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
    +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
  }
- document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;zoomPan=(tool==="hand");buildToolbar();applyZoom();
   if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
   if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
  updateSelBar();syncRail();
- document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";buildToolbar()});
- document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";buildToolbar();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
+ document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";zoomPan=false;buildToolbar();applyZoom()});
+ document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";zoomPan=false;buildToolbar();applyZoom();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
  const cc=$("#customColor");if(cc)cc.oninput=e=>{color=e.target.value};
  const setEraser=d=>{eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,eraserIdx+d));
@@ -1972,7 +1985,7 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣2️⃣ <b>🃏 Flashcards</b> e <b>🍅 Pomodoro</b> ficam na tela inicial. Na página, <b>Mais → 🎙️ Áudio da aula</b> grava enquanto você anota e ouve no momento do rabisco; <b>Mais → 📖 Leitura/apresentação</b> esconde as ferramentas e libera o <b>laser</b>.</p>
  <p>1️⃣3️⃣ <b>Tela de rabisco máxima:</b> as barras de cima e de baixo agora são <b>fininhas e translúcidas</b> sobre o documento. Toque na <b>alcinha ⌃/⌄</b> no meio da borda para esconder/mostrar cada barra. Todas as ferramentas ficam na <b>lateral esquerda</b>, em ícones pequenos translúcidos: <b>role a lateral para baixo</b> para ver canetas, cores e o resto. Toque na alcinha da lateral para esconder/mostrar.</p>
  <p>1️⃣4️⃣ <b>Correções v17:</b> segure uma <b>pasta</b> para renomear/apagar (cadernos ficam); <b>laço</b> circula o rabisco; <b>borracha</b> apaga a fita; <b>Ajustar</b> encaixa o zoom na tela; arraste a <b>divisão do rascunho</b> para mudar a altura; no modo leitura, <b>Sair</b> vermelho sempre volta.</p>
- <p>1️⃣5️⃣ <b>Zoom:</b> pinça amplia <b>no ponto entre os dedos</b> e arrasta junto; com <b>✋ Mover</b>, arraste para deslocar e <b>toque duas vezes</b> para ampliar no ponto tocado (de novo para ajustar). <b>◎ Centro</b> centraliza e <b>⛶ Ajustar</b> encaixa na tela.</p>
+ <p>1️⃣5️⃣ <b>Zoom:</b> pinça amplia <b>no ponto entre os dedos</b>. Com zoom, <b>arraste com 1 dedo pra todo lado sem rabiscar</b>; toque <b>✏️ Rabiscar</b> na barrinha do zoom para escrever ampliado e <b>✋ Mover</b> para voltar a arrastar. <b>◎ Centro</b> centraliza e <b>⛶ Ajustar</b> encaixa na tela.</p>
  <p>1️⃣6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
