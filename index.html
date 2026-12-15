@@ -97,17 +97,71 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
 .menuitem small{display:block;font-size:14px;color:var(--muted);font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:#111;color:#fff;padding:13px 20px;border-radius:999px;font-size:16px;font-weight:700;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 .ver{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+/* ---------- v7 referência ---------- */
+header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 24px rgba(7,51,47,.25)}
+.hero{display:flex;gap:14px;align-items:center;max-width:900px;margin:0 auto}
+.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#fff}
+.hero h1{font-size:32px;letter-spacing:-.02em}
+.hero .slogan{font-size:16px;font-weight:700;color:#fdba74;margin-top:2px}
+.hero p{margin-top:4px}
+.stats{display:flex;gap:10px;max-width:900px;margin:16px auto 0}
+.stat{flex:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}.stat span{font-size:13px;opacity:.9}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.quick button{border:0;border-radius:18px;padding:16px 12px;font-size:16px;font-weight:900;min-height:70px;background:#fff;color:var(--teal);box-shadow:0 3px 10px rgba(0,0,0,.07);text-align:left}
+.quick button small{display:block;font-weight:600;color:var(--muted);font-size:13px;margin-top:3px}
+.quick button.primary{background:var(--orange);color:#fff}.quick button.primary small{color:#ffe4cc}
+.searchbox{display:flex;gap:8px;margin-top:16px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:8px;align-items:center}
+.searchbox span{font-size:22px;padding-left:6px}
+.searchbox input{flex:1;border:0;outline:0;font-size:18px;padding:10px 4px;min-width:0;background:transparent}
+.searchbox button{border:0;background:#e7efec;color:var(--teal);border-radius:12px;padding:10px 14px;font-weight:900;min-height:48px}
+.resultcard{display:flex;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;align-items:center}
+.resultcard img{width:56px;height:72px;object-fit:cover;object-position:top;border-radius:10px;background:#eee}
+.resultcard b{font-size:17px}.resultcard small{display:block;color:var(--muted);font-size:14px;margin-top:2px;line-height:1.4}
+.guideDots{display:flex;gap:6px;justify-content:center;margin:14px 0}
+.guideDots i{width:12px;height:12px;border-radius:50%;background:#ddd;display:block}
+.guideDots i.on{background:var(--orange);width:30px;border-radius:99px}
+.guideBig{font-size:54px;text-align:center;margin:8px 0}
+.toolbar{background:linear-gradient(#fdfdfd,#eef2f1);border-top:2px solid #cfd8d5;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.pentray{display:flex;gap:6px;align-items:flex-end;background:#fff;border:2px solid #c9d4d1;border-radius:14px;padding:8px 10px 6px;flex:0 0 auto;box-shadow:inset 0 1px 4px rgba(0,0,0,.06)}
+.penbtn{flex:0 0 auto;border:3px solid transparent;background:transparent;border-radius:12px;width:58px;min-height:78px;padding:4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px;font-weight:900;color:var(--muted)}
+.penbtn.sel{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+.penbody{width:26px;height:56px;border-radius:7px 7px 3px 3px;position:relative;box-shadow:inset -6px 0 8px rgba(0,0,0,.28),inset 5px 0 6px rgba(255,255,255,.35),0 3px 5px rgba(0,0,0,.25)}
+.penbody:after{content:"";position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid #1f2937}
+.penbody.markerpen{width:34px;height:46px;border-radius:6px}
+.penbody.markerpen:after{border-top-color:#374151;border-left-width:14px;border-right-width:14px;bottom:-13px}
+.traylabel{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
 </style>
 </head>
 <body>
 
 <div id="home">
   <header class="top">
-    <h1>📒 Jardel Notes</h1>
-    <p>Coloque o print da questão, rabisque por cima e faça as contas no rascunho.</p>
+    <div class="hero">
+      <img src="assets/icon-192.png" alt="Jardel Notes">
+      <div>
+        <h1>Jardel Notes</h1>
+        <div class="slogan">Seu caderno de estudos, do seu jeito</div>
+        <p>Print da questão, rabisco por cima, contas no rascunho — e tudo salvo no aparelho.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statNb">–</b><span>cadernos</span></div>
+      <div class="stat"><b id="statPages">–</b><span>páginas</span></div>
+      <div class="stat"><b>100%</b><span>no seu aparelho</span></div>
+    </div>
   </header>
   <div class="wrap">
-    <div class="row">
+    <div class="quick">
+      <button class="primary" id="qNew">➕ Nova página<small>print, foto ou folha</small></button>
+      <button id="qDoc">📄 Abrir documento<small>PDF, Word ou imagem</small></button>
+      <button id="qGuide">🧭 Comece aqui<small>ajuda guiada passo a passo</small></button>
+      <button id="qBackup">💾 Backup<small>exportar / importar cadernos</small></button>
+    </div>
+    <div class="searchbox"><span>🔎</span><input type="search" id="searchInput" placeholder="Buscar nas anotações, títulos e textos…" autocomplete="off"><button id="searchClear" class="hidden">Limpar</button></div>
+    <div id="searchResults"></div>
+    <div class="row" style="margin-top:14px">
       <button class="btn ghost" id="btnInstall">📲 Instalar no celular</button>
       <button class="btn soft" id="btnHelp">❓ Como usar</button>
     </div>
@@ -116,7 +170,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v6 — importar documento e anotar por cima</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v7 — barra de canetas, busca, backup e ajuda guiada</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -156,6 +210,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
 
 <input type="file" id="fileGallery" accept="image/*" class="hidden">
 <input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fileBackup" accept=".json,application/json" class="hidden">
 <input type="file" id="fileDoc" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="hidden">
 <div id="modalBack" class="hidden"><div id="modal"></div></div>
 <div id="toast" class="hidden"></div>
@@ -216,6 +271,7 @@ async function loadAll(){
 }
 function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>b.updated-a.updated)}
 function renderHome(){
+ const _sn=$("#statNb"),_sp=$("#statPages");if(_sn)_sn.textContent=notebooks.length;if(_sp)_sp.textContent=pages.length;
  $("#nbGrid").innerHTML=notebooks.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join("")
   +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
  document.querySelectorAll("[data-nb]").forEach(b=>{
@@ -239,8 +295,10 @@ async function nbOptions(id){
  const nb=notebooks.find(n=>n.id===id);if(!nb)return;
  modal(`<h3>${esc(nb.name)}</h3>
  <button class="menuitem" id="nbRename">✏️ Renomear caderno</button>
+ <button class="menuitem" id="nbExport">💾 Exportar este caderno<small>backup só dele, para guardar ou mandar</small></button>
  <button class="menuitem" id="nbDelete">🗑️ Apagar caderno<small>apaga também as páginas dele</small></button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#nbExport").onclick=()=>{closeModal();exportBackup(id)};
  $("#nbRename").onclick=async()=>{closeModal();const name=await askText("Renomear caderno","Novo nome:",nb.name);if(name){nb.name=name;await dbPut("notebooks",nb);renderHome()}};
  $("#nbDelete").onclick=async()=>{closeModal();if(notebooks.length===1){toast("Precisa ter pelo menos um caderno");return}
   if(await askConfirm("Apagar caderno?","O caderno <b>"+esc(nb.name)+"</b> e todas as páginas dele serão apagados deste aparelho.")){
@@ -829,16 +887,21 @@ function buildToolbar(){
    +`<span class="erasersize" id="eraserSizeLabel">${el}</span>`
    +`<button class="eraserbtn" id="eraserPlus" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button></span>`;
  }else{
+  const PEN_NAMES={"#111827":"Preta","#dc2626":"Vermelha","#2563eb":"Azul","#059669":"Verde","#f97316":"Laranja","#7c3aed":"Roxa","#db2777":"Rosa","#92400e":"Marrom"};
   $("#colorRow").innerHTML=beautifyBtn
-   +COLORS.map(c=>`<button class="swatch ${color===c?"sel":""}" data-color="${c}" style="background:${c}" aria-label="cor"></button>`).join("")
-   +`<input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
+   +`<span class="pentray"><span class="traylabel">Canetas</span>`
+   +COLORS.map(c=>`<button class="penbtn ${color===c&&tool!=="marker"?"sel":""}" data-color="${c}" aria-label="caneta ${PEN_NAMES[c]||c}"><span class="penbody" style="background:${c}"></span>${PEN_NAMES[c]||""}</button>`).join("")
+   +`<span class="traylabel">Marca-texto</span>`
+   +[["#facc15","Amarelo"],["#4ade80","Verde"],["#f9a8d4","Rosa"]].map(([c,n])=>`<button class="penbtn ${color===c&&tool==="marker"?"sel":""}" data-marker-color="${c}" aria-label="marca-texto ${n}"><span class="penbody markerpen" style="background:${c}"></span>${n}</button>`).join("")
+   +`</span><input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
    +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
  }
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
   if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
   if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.")});
  updateSelBar();
- document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool==="eraser"||tool==="hand")tool="pen";buildToolbar()});
+ document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";buildToolbar()});
+ document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";buildToolbar();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
  const cc=$("#customColor");if(cc)cc.oninput=e=>{color=e.target.value};
  const setEraser=d=>{eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,eraserIdx+d));
@@ -943,6 +1006,97 @@ async function downloadPdf(){
  downloadBlob(new Blob(parts,{type:"application/pdf"}),fileName("pdf"));
  toast("PDF baixado ✓");
 }
+
+/* ---------------- Busca nas anotações ---------------- */
+const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function pageSearchText(p){
+ const texts=[...(p.strokes||[]),...(p.scratch||[])].filter(st=>st.t==="text").map(st=>st.text).join(" ");
+ const nb=notebooks.find(n=>n.id===p.nb);
+ return {all:normTxt(p.title+" "+(nb?nb.name:"")+" "+texts),texts,nbName:nb?nb.name:""};
+}
+function renderSearch(){
+ const q=normTxt($("#searchInput").value.trim());
+ $("#searchClear").classList.toggle("hidden",!q);
+ const box=$("#searchResults");
+ if(q.length<2){box.innerHTML=q?"<p style='color:var(--muted)'>Digite pelo menos 2 letras…</p>":"";return}
+ const hits=pages.map(p=>({p,info:pageSearchText(p)})).filter(x=>x.info.all.includes(q))
+  .sort((a,b)=>b.p.updated-a.p.updated).slice(0,30);
+ box.innerHTML=`<h2 class="sec">🔎 ${hits.length} resultado(s)</h2>`+(hits.length?hits.map(({p,info})=>{
+  const t=info.texts;const idx=normTxt(t).indexOf(q);
+  const snip=idx>=0?"“"+esc(t.slice(Math.max(0,idx-25),idx+55))+"”":"";
+  return `<button class="resultcard" data-result="${p.id}">${p.thumb?`<img src="${p.thumb}" alt="">`:""}<span><b>${esc(p.title)}</b><small>📒 ${esc(info.nbName)} · ${fmtDate(p.updated)}${snip?"<br>"+snip:""}</small></span></button>`}).join("")
+  :`<div class="empty">Nada encontrado para “${esc($("#searchInput").value.trim())}”.<br><small>A busca olha títulos, cadernos e textos digitados nas páginas.</small></div>`);
+ box.querySelectorAll("[data-result]").forEach(b=>b.onclick=()=>openPage(b.dataset.result));
+}
+$("#searchInput").addEventListener("input",renderSearch);
+$("#searchClear").onclick=()=>{$("#searchInput").value="";renderSearch();$("#searchInput").focus()};
+
+/* ---------------- Backup: exportar / importar cadernos ---------------- */
+function exportBackup(nbId){
+ const nbs=nbId?notebooks.filter(n=>n.id===nbId):notebooks;
+ const ids=new Set(nbs.map(n=>n.id));
+ const data={app:"jardel-notes",version:1,exportedAt:new Date().toISOString(),
+  notebooks:nbs,pages:pages.filter(p=>ids.has(p.nb))};
+ const name=nbId?("jardel-notes-"+(nbs[0]?nbs[0].name:"caderno").replace(/[^\wÀ-ÿ -]/g,"").trim().replace(/\s+/g,"-")+".json")
+  :"jardel-notes-backup-"+new Date().toISOString().slice(0,10)+".json";
+ downloadBlob(new Blob([JSON.stringify(data)],{type:"application/json"}),name);
+ toast("💾 Backup exportado: "+data.notebooks.length+" caderno(s), "+data.pages.length+" página(s). Guarde o arquivo!");
+}
+async function importBackup(file){
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||!Array.isArray(data.notebooks)||!Array.isArray(data.pages))throw new Error("formato");
+  const idMap={};let nbCount=0,pgCount=0;
+  for(const nb of data.notebooks){
+   const copy={...nb,id:uid(),name:(nb.name||"Caderno")+" (importado)",created:Date.now()};
+   idMap[nb.id]=copy.id;notebooks.push(copy);await dbPut("notebooks",copy);nbCount++;
+  }
+  for(const pg of data.pages){
+   if(!idMap[pg.nb])continue;
+   const copy={...pg,id:uid(),nb:idMap[pg.nb],updated:pg.updated||Date.now()};
+   pages.push(copy);await dbPut("pages",copy);pgCount++;
+  }
+  if(nbCount)curNb=Object.values(idMap)[0];
+  renderHome();toast("✅ Importado: "+nbCount+" caderno(s) e "+pgCount+" página(s), sem apagar nada.");
+ }catch(e){toast("Não consegui importar. O arquivo precisa ser um backup do Jardel Notes (.json).")}
+}
+$("#fileBackup").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)importBackup(f)});
+function backupMenu(){
+ modal(`<h3>💾 Backup dos cadernos</h3>
+ <p>Exporte para guardar tudo num arquivo só (prints, rabiscos e rascunhos). Se trocar de celular, importe o arquivo e volta tudo.</p>
+ <button class="menuitem" id="bkExport">⬇️ Exportar todos os cadernos<small>${notebooks.length} caderno(s) · ${pages.length} página(s)</small></button>
+ <button class="menuitem" id="bkImport">⬆️ Importar backup<small>entra como cópia, sem apagar o que já tem</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#bkExport").onclick=()=>{closeModal();exportBackup()};
+ $("#bkImport").onclick=()=>{closeModal();$("#fileBackup").click()};
+}
+
+/* ---------------- Ajuda guiada (Comece aqui) ---------------- */
+const GUIDE=[
+ ["📸","1. Pegue a questão","Tire um print da questão no vídeo ou no app, ou abra um PDF/Word. Aqui você anota por cima sem estragar o original.",null],
+ ["➕","2. Crie a página","Toque em “Nova página” e escolha Print da galeria, Documento ou uma folha. Cada matéria tem seu caderno.",()=>newPageMenu()],
+ ["🖊️","3. Rabisque com as canetas","Embaixo ficam as canetas grandes coloridas, igual ao Word: toque na cor e escreva com o dedo. Marca-texto destaca e a borracha apaga no tamanho que você escolher.",null],
+ ["✨","4. Ajeitar desenho","Com o botão ✨ Ajeitar desenho ligado, linha torta fica reta e círculo/quadrado/seta ficam certinhos. E com ⬚ Selecionar você copia, move e aumenta qualquer rabisco.",null],
+ ["🧮","5. Contas no rascunho","Logo abaixo da questão fica o rascunho quadriculado. Dois dedos dão zoom sem riscar. Tudo salva sozinho!",null],
+ ["🔎","6. Ache e guarde","Use a busca para achar títulos e textos das anotações. E faça backup de vez em quando para nunca perder nada.",()=>backupMenu()],
+];
+function guidedHelp(step=0){
+ const [ic,title,text,action]=GUIDE[step];
+ modal(`<div class="guideBig">${ic}</div><h3 style="text-align:center">${title}</h3><p style="text-align:center">${text}</p>
+ <div class="guideDots">${GUIDE.map((_,i)=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>
+ ${action?`<button class="btn" id="gAction" style="width:100%;margin-bottom:8px">Fazer agora</button>`:""}
+ <div class="row">
+  <button class="btn soft" id="gPrev" style="flex:1" ${step===0?"disabled":""}>‹ Anterior</button>
+  <button class="btn" id="gNext" style="flex:1">${step===GUIDE.length-1?"Terminar ✓":"Próximo ›"}</button>
+ </div>`);
+ if(action)$("#gAction").onclick=()=>{closeModal();action()};
+ $("#gPrev").onclick=()=>guidedHelp(Math.max(0,step-1));
+ $("#gNext").onclick=()=>step===GUIDE.length-1?closeModal():guidedHelp(step+1);
+}
+$("#qNew").onclick=newPageMenu;
+$("#qDoc").onclick=()=>$("#fileDoc").click();
+$("#qGuide").onclick=()=>guidedHelp(0);
+$("#qBackup").onclick=backupMenu;
 
 /* ---------------- Install / help ---------------- */
 let installPrompt=null;
