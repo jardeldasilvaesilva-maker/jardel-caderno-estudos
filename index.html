@@ -139,6 +139,27 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
 .penbody.markerpen:after{border-top-color:#374151;border-left-width:14px;border-right-width:14px;bottom:-13px}
 .traylabel{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 
+
+/* ---------- v11 tela grande ---------- */
+#btnFull{flex:0 0 auto}
+#sideHandle,#sideRail{display:none}
+#editor.full{background:#111}
+#editor.full .edtop,#editor.full .tabbar,#editor.full .pagenav,#editor.full .toolbar{display:none}
+#editor.full #viewport{flex:1;width:100%;height:100%}
+#editor.full #zoomWrap{padding:2px}
+#editor.full .sheetlabel{display:none}
+#editor.full .sheet{border-radius:3px;box-shadow:none}
+#editor.full .sheet.active{outline:2px solid rgba(249,115,22,.65);outline-offset:-2px}
+#editor.full #sideHandle{display:flex;position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:47;width:34px;height:104px;border:0;border-radius:18px 0 0 18px;background:rgba(7,51,47,.42);color:#fff;font-size:28px;font-weight:900;align-items:center;justify-content:center;opacity:.62;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);touch-action:manipulation}
+#editor.full #sideHandle:active{opacity:1;background:rgba(7,51,47,.9)}
+#editor.full #sideRail{display:flex;position:absolute;right:42px;top:50%;max-height:96dvh;overflow-y:auto;padding:2px;scrollbar-width:none;transform:translate(18px,-50%);z-index:46;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+#editor.full.controls-on #sideRail{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+#editor.full.controls-on #sideHandle{opacity:1;background:rgba(249,115,22,.88)}
+#sideRail button{min-width:64px;min-height:54px;border:1px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(7,51,47,.58);color:#fff;font-size:15px;font-weight:900;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);touch-action:manipulation}
+#sideRail button:active,#sideRail button.sel{background:rgba(249,115,22,.94);border-color:#fff}
+#sideRail button:disabled{opacity:.35}
+#sideRail .rail-exit{background:rgba(185,28,28,.72)}
+@media (max-height:560px){#sideRail{gap:5px}#sideRail button{min-height:44px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -177,7 +198,7 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v10 — abas sem perder o conteúdo</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v11 — tela grande com botões na lateral</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -189,6 +210,7 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <button id="btnBack">‹ Voltar</button>
     <div class="title"><b id="edTitle">Página</b><span id="saveState">Salvo ✓</span></div>
     <button id="btnRename">✏️ Nome</button>
+    <button id="btnFull" aria-label="Tela grande" title="Tela grande: documento quase na tela toda">⛶</button>
     <button id="btnShareTop">↗ Enviar</button>
   </div>
   <div class="tabbar" id="tabBar" aria-label="Abas abertas"></div>
@@ -216,6 +238,19 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
       <div style="height:16px"></div>
     </div>
   </div>
+
+  <button id="sideHandle" aria-label="Mostrar ou esconder botões da lateral" aria-expanded="false" title="Botões">‹</button>
+  <div id="sideRail" aria-label="Botões da tela grande">
+    <button class="rail-exit" id="railExit">⤢ Sair</button>
+    <button id="railPrev">◀<br>Anterior</button>
+    <button id="railNext">▶<br>Próxima</button>
+    <button id="railPen" data-rail-tool="pen">✏️<br>Caneta</button>
+    <button id="railEraser" data-rail-tool="eraser">🧽<br>Borracha</button>
+    <button id="railHand" data-rail-tool="hand">✋<br>Mover</button>
+    <button id="railColor">🎨<br>Cor</button>
+    <button id="railZoom">➕<br>Zoom</button>
+    <button id="railBack">‹ Voltar</button>
+  </div>
   <div class="toolbar">
     <div class="trow" id="toolRow"></div>
     <div class="trow hidden" id="selRow"></div>
@@ -239,6 +274,7 @@ const NB_COLORS=["#0b4f47","#b45309","#1d4ed8","#be185d","#6d28d9","#047857","#b
 let notebooks=[],pages=[],curNb=null,cur=null;
 let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
 let undoStack=[],redoStack=[];
+let fullMode=localStorage.getItem("jardel-notes-full")==="1";
 let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-tabs")||"[]")}catch(e){tabs=[]}
 let selection=null,tempRect=null,moveArmed=false;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
@@ -611,6 +647,9 @@ function updatePageNav(){
  const prev=$("#btnPrevPage"),next=$("#btnNextPage");
  if(prev)prev.disabled=i<=0;
  if(next)next.disabled=i<0||i>=list.length-1;
+ const rp=$("#railPrev"),rn=$("#railNext");
+ if(rp)rp.disabled=i<=0;
+ if(rn)rn.disabled=i<0||i>=list.length-1;
 }
 async function goPage(dir){
  if(!cur)return;
@@ -629,14 +668,51 @@ async function openPage(id,keepZoom,fromTab){
  undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;if(!keepZoom)zoom=1;applyZoom();activeSheet="main";
  $("#edTitle").textContent=cur.title;$("#saveState").textContent="Salvo ✓";
  $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
- $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");
+ $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");applyFullMode(false);
  await drawBg("main");await drawBg("scratch");redrawInk("main");redrawInk("scratch");
  markActive();buildToolbar();updatePageNav();
  if(!fromTab){const ex=tabs.findIndex(t=>t.pageId===id);if(ex>=0)activeTab=ex;else{tabs.push({pageId:id,zoom,scrollTop:0,scrollLeft:0,tool,color,size});activeTab=tabs.length-1}persistTabs();$("#viewport").scrollTop=0;$("#viewport").scrollLeft=0}
  renderTabs();
 }
+
+function syncRail(){
+ document.querySelectorAll("[data-rail-tool]").forEach(b=>b.classList.toggle("sel",tool===b.dataset.railTool));
+ const h=$("#sideHandle"),ed=$("#editor");
+ if(h&&ed)h.setAttribute("aria-expanded",ed.classList.contains("controls-on")?"true":"false");
+}
+function applyFullMode(announce){
+ const ed=$("#editor"),vp=$("#viewport"),st=vp?vp.scrollTop:0,sl=vp?vp.scrollLeft:0;
+ ed.classList.toggle("full",fullMode);
+ if(!fullMode)ed.classList.remove("controls-on");
+ try{localStorage.setItem("jardel-notes-full",fullMode?"1":"0")}catch(e){}
+ syncRail();updatePageNav();
+ requestAnimationFrame(()=>{if(vp){vp.scrollTop=st;vp.scrollLeft=sl}});
+ if(announce)toast(fullMode?"⛶ Tela grande: toque na setinha esmaecida da direita para mostrar/esconder os botões.":"Tela normal: botões de volta ✓");
+}
+function setFullMode(on){
+ fullMode=!!on;applyFullMode(true);
+ try{
+  if(fullMode&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+  if(!fullMode&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+ }catch(e){}
+}
+function toggleRail(){
+ const ed=$("#editor");ed.classList.toggle("controls-on");syncRail();
+}
 function closeEditor(){snapshotTab();saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
 $("#btnBack").onclick=closeEditor;
+$("#btnFull").onclick=()=>setFullMode(true);
+$("#sideHandle").onclick=toggleRail;
+$("#railExit").onclick=()=>setFullMode(false);
+$("#railBack").onclick=closeEditor;
+$("#railPrev").onclick=()=>goPage(-1);
+$("#railNext").onclick=()=>goPage(1);
+document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.railTool;buildToolbar();syncRail();
+ if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
+ if(tool==="eraser")toast("🧽 Borracha pronta.");});
+$("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
+$("#railZoom").onclick=()=>{zoom=zoom>=3.9?1:Math.min(4,zoom*1.3);applyZoom();toast("Zoom "+Math.round(zoom*100)+"%"+(zoom>1?" — use ✋ Mover para arrastar.":""))};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullMode&&cur)setFullMode(false)});
 $("#btnPrevPage").onclick=()=>goPage(-1);
 $("#btnNextPage").onclick=()=>goPage(1);
 $("#btnScrollUp").onclick=()=>scrollPage(-1);
@@ -953,7 +1029,7 @@ function buildToolbar(){
   if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.")});
- updateSelBar();
+ updateSelBar();syncRail();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";buildToolbar()});
  document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";buildToolbar();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
@@ -1172,7 +1248,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar e movem a imagem. Com zoom, o botão <b>✋ Mover imagem</b> arrasta com um dedo, sem riscar. Use <b>◀ Anterior / Próxima ▶</b> para trocar de página e <b>⬆ ⬇</b> para rolar a página.</p>
  <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
  <p>7️⃣ O botão <b>✨ Ajeitar desenho</b> fica embaixo, à esquerda. Ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque nele para ligar/desligar — ele mostra <b>Ligado</b> ou <b>Desligado</b>.</p>
- <p>8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>8️⃣ <b>⛶</b> no topo deixa o documento quase na tela toda. Toque na <b>setinha esmaecida da lateral direita</b> para mostrar/esconder os botões; <b>⤢ Sair</b> volta fácil para a tela normal.</p>
+ <p>9️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
