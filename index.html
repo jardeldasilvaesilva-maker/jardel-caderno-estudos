@@ -55,7 +55,13 @@ h2.sec{font-size:20px;margin:20px 0 10px}
 .edtop .title{flex:1;min-width:0}
 .edtop .title b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edtop .title span{font-size:13px;opacity:.85}
-#viewport{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#viewport{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.pagenav{background:#fff;border-bottom:2px solid #cfd8d5;display:flex;gap:8px;align-items:center;padding:8px 10px;z-index:41}
+.pagenav button{flex:1;border:2px solid var(--teal2);background:#e7efec;color:var(--teal);border-radius:14px;min-height:52px;font-size:16px;font-weight:900;padding:6px 8px}
+.pagenav button:disabled{opacity:.35}
+.pagenav button.scrollbtn{flex:0 0 64px;background:#fff7ed;border-color:var(--orange);color:var(--orange2);font-size:20px}
+.pagenav .pagepos{flex:0 0 auto;font-weight:900;color:var(--teal);font-size:15px;min-width:86px;text-align:center}
+body.panning #viewport{cursor:grabbing}
 #zoomWrap{margin:0 auto;padding:10px}
 .sheet{background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);position:relative;overflow:hidden}
 .sheet.active{outline:4px solid var(--orange)}
@@ -170,7 +176,7 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v8 — documento mostra PDF, Word e imagem</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v9 — anterior/próxima, rolagem e mover no zoom</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -183,6 +189,13 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <div class="title"><b id="edTitle">Página</b><span id="saveState">Salvo ✓</span></div>
     <button id="btnRename">✏️ Nome</button>
     <button id="btnShareTop">↗ Enviar</button>
+  </div>
+  <div class="pagenav" aria-label="Navegação de páginas">
+    <button id="btnPrevPage">◀ Anterior</button>
+    <span class="pagepos" id="pagePos">Página –</span>
+    <button id="btnNextPage">Próxima ▶</button>
+    <button class="scrollbtn" id="btnScrollUp" aria-label="Rolar página para cima" title="Rolar para cima">⬆</button>
+    <button class="scrollbtn" id="btnScrollDown" aria-label="Rolar página para baixo" title="Rolar para baixo">⬇</button>
   </div>
   <div id="viewport">
     <div id="zoomWrap">
@@ -578,17 +591,41 @@ function updateSelBar(){
  $("#selDelete").onclick=deleteSelection;
  $("#selCancel").onclick=()=>clearSelection();
 }
-async function openPage(id){
+function navPages(){if(!cur)return[];return pages.filter(p=>p.nb===cur.nb).sort((a,b)=>(a.created-b.created)||String(a.title).localeCompare(String(b.title)))}
+function updatePageNav(){
+ const list=navPages(),i=cur?list.findIndex(p=>p.id===cur.id):-1;
+ const pos=$("#pagePos");if(pos)pos.textContent=list.length?("Página "+(i+1)+" de "+list.length):"Página –";
+ const prev=$("#btnPrevPage"),next=$("#btnNextPage");
+ if(prev)prev.disabled=i<=0;
+ if(next)next.disabled=i<0||i>=list.length-1;
+}
+async function goPage(dir){
+ if(!cur)return;
+ const list=navPages(),i=list.findIndex(p=>p.id===cur.id),t=list[i+dir];
+ if(!t){toast(dir>0?"Você já está na última página":"Você já está na primeira página");return}
+ await saveNow(true);
+ await openPage(t.id,true);
+ toast("Página "+(i+dir+1)+" de "+list.length+" — "+t.title);
+}
+function scrollPage(dir){
+ const vp=$("#viewport");
+ vp.scrollBy({top:dir*Math.round(vp.clientHeight*0.72),behavior:"smooth"});
+}
+async function openPage(id,keepZoom){
  cur=pages.find(p=>p.id===id);if(!cur)return;
- undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;zoom=1;applyZoom();activeSheet="main";
+ undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;if(!keepZoom)zoom=1;applyZoom();activeSheet="main";
  $("#edTitle").textContent=cur.title;$("#saveState").textContent="Salvo ✓";
  $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
  $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");
  await drawBg("main");await drawBg("scratch");redrawInk("main");redrawInk("scratch");
- markActive();buildToolbar();$("#viewport").scrollTop=0;
+ markActive();buildToolbar();updatePageNav();$("#viewport").scrollTop=0;$("#viewport").scrollLeft=0;
 }
 function closeEditor(){saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
 $("#btnBack").onclick=closeEditor;
+$("#btnPrevPage").onclick=()=>goPage(-1);
+$("#btnNextPage").onclick=()=>goPage(1);
+$("#btnScrollUp").onclick=()=>scrollPage(-1);
+$("#btnScrollDown").onclick=()=>scrollPage(1);
 $("#btnRename").onclick=async()=>{const name=await askText("Nome da página","Ex.: Questão 12 — porcentagem",cur.title);
  if(name){cur.title=name;$("#edTitle").textContent=name;scheduleSave()}};
 function markActive(){sheets.main.wrap.classList.toggle("active",activeSheet==="main");sheets.scratch.wrap.classList.toggle("active",activeSheet==="scratch")}
@@ -751,7 +788,7 @@ for(const name of ["main","scratch"]){
           sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};
    return;
   }
-  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};return}
+  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};document.body.classList.add("panning");return}
   const p=pos(e,canvas);
   if(tool==="select"){
    const hh=selection&&selection.sheet===name?hitHandle(p,selection.rect):null;
@@ -795,8 +832,9 @@ for(const name of ["main","scratch"]){
    const nz=Math.max(1,Math.min(4,pinch.zoom*d/Math.max(1,pinch.d)));
    const vp=$("#viewport"),r=vp.getBoundingClientRect();
    const cx=pinch.cx-r.left,cy=pinch.cy-r.top,k=nz/zoom;
+   const ncx=(pts[0].x+pts[1].x)/2-r.left,ncy=(pts[0].y+pts[1].y)/2-r.top;
    zoom=nz;applyZoom();
-   vp.scrollLeft=(pinch.sl+cx)*k-cx;vp.scrollTop=(pinch.st+cy)*k-cy;
+   vp.scrollLeft=(pinch.sl+cx)*k-ncx;vp.scrollTop=(pinch.st+cy)*k-ncy;
    return;
   }
   if(panning){$("#viewport").scrollLeft=panning.sl-(e.clientX-panning.x);$("#viewport").scrollTop=panning.st-(e.clientY-panning.y);return}
@@ -833,7 +871,7 @@ for(const name of ["main","scratch"]){
    selPinch=null;updateSelBar();
   }
   if(pointers.size<2)pinch=null;
-  if(panning&&pointers.size===0)panning=null;
+  if(panning&&pointers.size===0){panning=null;document.body.classList.remove("panning")}
   if(selDrag&&pointers.size===0){
    if(selDrag.mode==="box"){
     const r=tempRect;tempRect=null;
@@ -866,7 +904,7 @@ $("#btnClearScratch").onclick=async()=>{
   pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
 
 /* ---------------- Toolbar ---------------- */
-const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
+const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
  +`<span class="tsep"></span>
@@ -898,6 +936,7 @@ function buildToolbar(){
  }
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
   if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
+  if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.")});
  updateSelBar();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";buildToolbar()});
@@ -915,7 +954,7 @@ function buildToolbar(){
  $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
  $("#tbScratch").onclick=()=>{cur.scratchOn=!cur.scratchOn;$("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);buildToolbar();scheduleSave();
   if(cur.scratchOn)setTimeout(()=>$("#scratchBlock").scrollIntoView({behavior:"smooth"}),80)};
- $("#tbZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.3);applyZoom()};
+ $("#tbZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.3);applyZoom();if(zoom>1)toast("Zoom "+Math.round(zoom*100)+"%. Use ✋ Mover imagem e arraste com o dedo, sem riscar.")};
  $("#tbZoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.3);applyZoom()};
  $("#tbMore").onclick=moreMenu;
 }
@@ -1115,7 +1154,7 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣ Aqui, toque em <b>➕ Nova página → Print da galeria</b>.</p>
  <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga (com a borracha escolhida, use <b>➖ Diminuir</b> e <b>➕ Aumentar</b> embaixo para mudar o tamanho dela), <b>desfazer</b> volta atrás.</p>
  <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
- <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar. O botão <b>✋ Mover</b> arrasta a página.</p>
+ <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar e movem a imagem. Com zoom, o botão <b>✋ Mover imagem</b> arrasta com um dedo, sem riscar. Use <b>◀ Anterior / Próxima ▶</b> para trocar de página e <b>⬆ ⬇</b> para rolar a página.</p>
  <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
  <p>7️⃣ O botão <b>✨ Ajeitar desenho</b> fica embaixo, à esquerda. Ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque nele para ligar/desligar — ele mostra <b>Ligado</b> ou <b>Desligado</b>.</p>
  <p>8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
