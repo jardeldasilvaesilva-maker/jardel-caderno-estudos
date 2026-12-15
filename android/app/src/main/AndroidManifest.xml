@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Jardel Notes flutuante: rabiscar sobre outros apps -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application android:label="Jardel Notes" android:icon="@mipmap/ic_launcher"
         android:allowBackup="true" android:usesCleartextTraffic="false"
@@ -13,6 +18,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".OverlayService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Botão flutuante de caderno de estudos para rabiscar sobre outros apps, iniciado pelo usuário" />
+        </service>
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="io.github.jardeldasilvaesilva.cadernoestudos.fileprovider"
             android:exported="false" android:grantUriPermissions="true">
