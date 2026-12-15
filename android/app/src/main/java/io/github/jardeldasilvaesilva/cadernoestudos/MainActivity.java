@@ -128,7 +128,21 @@ public class MainActivity extends Activity {
                 fileCallback = cb;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("image/*");
+                String[] accepts = params.getAcceptTypes();
+                boolean docMode = false;
+                if (accepts != null) for (String a : accepts) {
+                    if (a != null && (a.contains("*/*") || a.contains("pdf") || a.contains("word") || a.contains("document"))) docMode = true;
+                }
+                if (docMode) {
+                    pick.setType("*/*");
+                    pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                        "application/pdf",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/msword",
+                        "image/jpeg", "image/png"});
+                } else {
+                    pick.setType("image/*");
+                }
                 Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                 try {
                     File dir = new File(getCacheDir(), "fotos"); dir.mkdirs();
@@ -139,8 +153,8 @@ public class MainActivity extends Activity {
                     camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
                     camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (IOException e) { cameraUri = null; }
-                Intent chooser = Intent.createChooser(pick, "Escolher imagem");
-                if (cameraUri != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
+                Intent chooser = Intent.createChooser(pick, docMode ? "Escolher documento" : "Escolher imagem");
+                if (!docMode && cameraUri != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
                 try { startActivityForResult(chooser, FILE_REQ); return true; }
                 catch (Exception e) { fileCallback = null; return false; }
             }
