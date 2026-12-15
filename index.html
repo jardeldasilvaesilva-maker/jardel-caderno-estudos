@@ -435,6 +435,12 @@ input[type=color]{width:44px;height:44px;min-height:44px}
 #editor.zooming .edtop,#editor.zooming .tabbar,#editor.zooming .pagenav,#editor.zooming .toolbar,#editor.zooming .chromeHandle{opacity:.12;pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #editor.panningDoc canvas.ink{cursor:grabbing}
 </style>
+<style>
+#updateBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:200;background:#083f3a;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:94vw;display:flex;gap:10px;align-items:center;font-weight:700}
+#updateBar small{display:block;font-weight:500;opacity:.85}
+#updateBar button{border:0;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;background:#ff7a1a;color:#fff;white-space:nowrap}
+#updateBar button.ghost2{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+</style>
 </head>
 <body>
 
@@ -468,6 +474,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="row" style="margin-top:14px">
       <button class="btn ghost" id="btnInstall">📲 Instalar no celular</button>
       <button class="btn soft" id="btnHelp">❓ Como usar</button>
+      <button class="btn ghost" id="btnUpdate">🔄 Verificar atualização</button>
     </div>
     <h2 class="sec">Meus cadernos (por matéria)</h2>
     <div class="folderbar" id="folderBar" aria-label="Pastas e subpastas"></div>
@@ -476,7 +483,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v18 — zoom no ponto, arrastar e centralizar</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v19 — atualização automática ao abrir</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -2034,7 +2041,53 @@ document.addEventListener("fullscreenchange",()=>{
  if(readingMode){readingMode=false;laserMode=false;$("#editor").classList.remove("reading");$("#laserBtn").classList.remove("laserOn");$("#laserDot").style.display="none";queueSideScroll()}
  else if(fullMode&&cur){fullMode=false;applyFullMode(false)}
 });
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
+/* v19: atualização automática ao abrir */
+const APP_VERSION=19;
+const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
+const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
+const IS_APK=location.protocol==="file:";
+let updateChecking=false;
+function showUpdateBar(newVer){
+ if(document.querySelector("#updateBar"))return;
+ const bar=document.createElement("div");bar.id="updateBar";
+ bar.innerHTML=IS_APK
+  ?`<div>🆕 Nova versão v${newVer} do Jardel Notes<small>Toque em Atualizar, baixe e confirme a instalação. Seus cadernos ficam.</small></div><button id="updGo">Atualizar</button><button class="ghost2" id="updLater">Depois</button>`
+  :`<div>🆕 Nova versão v${newVer} disponível<small>Atualiza rapidinho, seus cadernos ficam salvos.</small></div><button id="updGo">Atualizar agora</button><button class="ghost2" id="updLater">Depois</button>`;
+ document.body.appendChild(bar);
+ bar.querySelector("#updLater").onclick=()=>bar.remove();
+ bar.querySelector("#updGo").onclick=()=>applyUpdate(newVer);
+}
+async function applyUpdate(newVer){
+ if(IS_APK){toast("⬇️ Baixando a nova versão… confirme a instalação");window.open(UPDATE_APK,"_blank");return}
+ toast("🔄 Atualizando para a v"+newVer+"…");
+ try{sessionStorage.setItem("jardel-notes-autoupdate-tried",String(newVer))}catch(e){}
+ try{if("caches" in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+ try{if("serviceWorker" in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}}catch(e){}
+ setTimeout(()=>{location.replace(location.pathname+"?atualizado="+newVer+"&t="+Date.now())},600);
+}
+async function checkUpdate(manual){
+ if(updateChecking)return;updateChecking=true;
+ try{
+  const url=(IS_APK?UPDATE_SITE+"index.html":location.pathname)+"?check="+Date.now();
+  const res=await fetch(url,{cache:"no-store"});
+  if(!res.ok)throw new Error("http "+res.status);
+  const txt=await res.text();
+  let newVer=0;for(const m of txt.matchAll(/Jardel Notes v(\d+)/g))newVer=Math.max(newVer,parseInt(m[1],10));
+  if(newVer>APP_VERSION){
+   const editorOpen=!document.querySelector("#editor").classList.contains("hidden");
+   let tried="";try{tried=sessionStorage.getItem("jardel-notes-autoupdate-tried")||""}catch(e){}
+   if(!IS_APK&&!editorOpen&&tried!==String(newVer)){applyUpdate(newVer)} /* sozinho ao abrir, na tela inicial */
+   else showUpdateBar(newVer); /* no editor ou APK: avisa com botão, sem interromper */
+  }else if(manual)toast("✅ Você já está na versão mais nova (v"+APP_VERSION+")");
+ }catch(e){if(manual)toast("Sem internet agora — não deu para verificar a atualização.")}
+ updateChecking=false;
+}
+const _btnUpdate=document.querySelector("#btnUpdate");
+if(_btnUpdate)_btnUpdate.onclick=()=>{toast("🔎 Verificando atualização…");checkUpdate(true)};
+setTimeout(()=>checkUpdate(false),1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>checkUpdate(false),800)});
+
 loadAll().catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
 
 </script>
