@@ -231,6 +231,30 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 .menuitem{background:#f2f2f7;border-radius:18px}
 #toast{background:rgba(28,28,34,.92);backdrop-filter:blur(12px);bottom:150px}
 @media(min-width:760px){.wrap{max-width:1060px}.pages{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.toolbar{margin-left:auto;margin-right:auto;width:min(980px,calc(100% - 24px))}}
+
+/* ---------- v15 referência+ : pastas, estudo, leitura, laser, pomodoro ---------- */
+.folderbar{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.folderbar::-webkit-scrollbar{display:none}
+.folderchip{flex:0 0 auto;border:2px solid var(--line);background:rgba(255,255,255,.9);border-radius:999px;padding:11px 16px;font-weight:900;font-size:15px;color:var(--teal)}
+.folderchip.sel{background:#0a4f47;color:#fff;border-color:#0a4f47}
+.folderchip.add{border-style:dashed}
+.nb .foldertag{display:block;font-size:12px;opacity:.92;margin-top:2px}
+#pomoChip{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:90;background:rgba(10,79,71,.94);color:#fff;border:0;border-radius:999px;padding:12px 16px;font-size:17px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+#pomoChip.break{background:#b45309}
+.flashcard{min-height:300px;border-radius:26px;background:linear-gradient(145deg,#fff,#eef7f4);border:2px solid #cfe3dd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:14px;cursor:pointer}
+.flashcard .fq{font-size:26px;font-weight:900;line-height:1.35}
+.flashcard .fa{font-size:21px;line-height:1.5;color:#0a4f47}
+.flashcard small{color:var(--muted);font-weight:800}
+#editor.reading .toolbar,#editor.reading .tabbar,#editor.reading .pagenav{display:none}
+#editor.reading #viewport{background:#20242b}
+#laserDot{position:fixed;z-index:95;width:26px;height:26px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,#ff2d2d 35%,rgba(255,45,45,.25) 70%,transparent 72%);box-shadow:0 0 24px 8px rgba(255,45,45,.55);transform:translate(-50%,-50%);display:none}
+#readBar{display:none}
+#editor.reading #readBar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:94;gap:8px;background:rgba(20,22,28,.82);backdrop-filter:blur(14px);padding:8px;border-radius:999px}
+#readBar button{border:0;border-radius:999px;min-height:52px;padding:8px 16px;font-weight:900;font-size:16px;background:#fff;color:#111}
+#readBar button.laserOn{background:#dc2626;color:#fff}
+.audiomark{display:flex;width:100%;justify-content:space-between;gap:10px;text-align:left;background:#f2f2f7;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:800;margin:8px 0}
+.recDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#dc2626;animation:recpulse 1s infinite}
+@keyframes recpulse{50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -257,6 +281,8 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
       <button id="qDoc">📄 Abrir documento<small>PDF, Word ou imagem</small></button>
       <button id="qGuide">🧭 Comece aqui<small>ajuda guiada passo a passo</small></button>
       <button id="qBackup">💾 Backup<small>exportar / importar cadernos</small></button>
+      <button id="qFlash">🃏 Flashcards<small>revisar e memorizar</small></button>
+      <button id="qPomo">🍅 Pomodoro<small>foco 25 min, pausa 5</small></button>
     </div>
     <div class="searchbox"><span>🔎</span><input type="search" id="searchInput" placeholder="Buscar nas anotações, títulos e textos…" autocomplete="off"><button id="searchClear" class="hidden">Limpar</button></div>
     <div id="searchResults"></div>
@@ -265,12 +291,13 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
       <button class="btn soft" id="btnHelp">❓ Como usar</button>
     </div>
     <h2 class="sec">Meus cadernos (por matéria)</h2>
+    <div class="folderbar" id="folderBar" aria-label="Pastas e subpastas"></div>
     <div class="nbgrid" id="nbGrid"></div>
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v14 — estilo caderno iPad, barra flutuante e gestos</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v15 — pastas, folhas, fita, flashcards, Pomodoro, leitura, laser e áudio</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -337,6 +364,9 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 <input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fileBackup" accept=".json,application/json" class="hidden">
 <input type="file" id="fileDoc" accept="*/*" class="hidden">
+<div id="readBar"><button id="readPrev">◀ Anterior</button><button id="laserBtn">🔴 Laser</button><button id="readNext">Próxima ▶</button><button id="readExit">Sair</button></div>
+<div id="laserDot"></div>
+<button id="pomoChip" class="hidden">🍅 25:00</button>
 <div id="modalBack" class="hidden"><div id="modal"></div></div>
 <div id="toast" class="hidden"></div>
 
@@ -352,6 +382,8 @@ let undoStack=[],redoStack=[];
 let fullMode=localStorage.getItem("jardel-notes-full")==="1";
 let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-tabs")||"[]")}catch(e){tabs=[]}
 let selection=null,tempRect=null,moveArmed=false;
+let curFolder=localStorage.getItem("jardel-notes-folder")||"";
+let readingMode=false,laserMode=false;
 let pageSelectMode=false;const selectedPages=new Set();let suppressPageClickUntil=0;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
@@ -414,9 +446,24 @@ async function repairThumbs(list){
  if(repairingThumbs)return;const missing=list.filter(p=>!p.thumb&&p.img);if(!missing.length)return;repairingThumbs=true;
  try{for(const pg of missing){pg.thumb=await thumbFromImg(pg.img,pg.strokes);if(pg.thumb){await dbPut("pages",pg);const el=document.querySelector('[data-page="'+pg.id+'"] img');if(el)el.src=pg.thumb}}}finally{repairingThumbs=false}
 }
+function folderPaths(){const set=new Set();for(const n of notebooks){const f=(n.folder||"").trim();if(!f)continue;const parts=f.split("/").map(x=>x.trim()).filter(Boolean);let cur="";for(const part of parts){cur=cur?cur+"/"+part:part;set.add(cur)}}try{for(const f of JSON.parse(localStorage.getItem("jardel-notes-folders")||"[]"))if(f)set.add(f)}catch(e){}return [...set].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
+function saveFolderPath(f){try{const a=JSON.parse(localStorage.getItem("jardel-notes-folders")||"[]");if(f&&!a.includes(f)){a.push(f);localStorage.setItem("jardel-notes-folders",JSON.stringify(a))}}catch(e){}}
+function inFolder(nb){if(!curFolder)return true;const f=(nb.folder||"").trim();return f===curFolder||f.startsWith(curFolder+"/")}
+function renderFolders(){
+ const bar=$("#folderBar");if(!bar)return;
+ const paths=folderPaths();
+ if(curFolder&&!paths.includes(curFolder))curFolder="";
+ bar.innerHTML=`<button class="folderchip ${!curFolder?"sel":""}" data-folder="">📚 Todas as pastas</button>`
+  +paths.map(f=>`<button class="folderchip ${curFolder===f?"sel":""}" data-folder="${esc(f)}">${f.includes("/")?"↳":"📁"} ${esc(f)}</button>`).join("")
+  +`<button class="folderchip add" id="folderAdd">➕ Nova pasta</button>`;
+ bar.querySelectorAll("[data-folder]").forEach(b=>b.onclick=()=>{curFolder=b.dataset.folder;localStorage.setItem("jardel-notes-folder",curFolder);const first=notebooks.find(inFolder);if(first&&!inFolder(notebooks.find(n=>n.id===curNb)||{})){curNb=first.id;localStorage.setItem("caderno-cur-nb",curNb)}renderHome()});
+ $("#folderAdd").onclick=async()=>{const name=await askText("Nova pasta","Nome da pasta. Para subpasta, use barra: ex.: Faculdade/Anatomia","","Criar pasta");if(!name)return;const f=name.split("/").map(x=>x.trim()).filter(Boolean).join("/");saveFolderPath(f);curFolder=f;localStorage.setItem("jardel-notes-folder",f);renderHome();toast("📁 Pasta criada: "+f+". Segure um caderno para mover para ela.")};
+}
 function renderHome(){
  const _sn=$("#statNb"),_sp=$("#statPages");if(_sn)_sn.textContent=notebooks.length;if(_sp)_sp.textContent=pages.length;
- $("#nbGrid").innerHTML=notebooks.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join("")
+ renderFolders();
+ const visibleNbs=notebooks.filter(inFolder);
+ $("#nbGrid").innerHTML=(visibleNbs.length?visibleNbs.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<span class="foldertag">${n.folder?"📁 "+esc(n.folder):"sem pasta"}</span><small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join(""):`<div class="empty">Nenhum caderno nesta pasta ainda.<br>Segure um caderno em “Todas as pastas” para mover para cá.</div>`)
   +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
  document.querySelectorAll("[data-nb]").forEach(b=>{
   b.onclick=()=>{curNb=b.dataset.nb;pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
@@ -426,7 +473,7 @@ function renderHome(){
   b.addEventListener("contextmenu",e=>{e.preventDefault();nbOptions(b.dataset.nb)});
  });
  $("#nbAdd").onclick=async()=>{const name=await askText("Novo caderno","Nome da matéria (ex.: Direito, Informática):","","Criar caderno");
-  if(!name)return;const nb={id:uid(),name,color:NB_COLORS[notebooks.length%NB_COLORS.length],created:Date.now()};
+  if(!name)return;const nb={id:uid(),name,color:NB_COLORS[notebooks.length%NB_COLORS.length],created:Date.now(),folder:curFolder||""};
   notebooks.push(nb);await dbPut("notebooks",nb);curNb=nb.id;localStorage.setItem("caderno-cur-nb",curNb);renderHome();toast("Caderno criado ✓")};
  const nb=notebooks.find(n=>n.id===curNb);
  $("#pagesTitle").textContent="Páginas de "+(nb?nb.name:"");
@@ -470,9 +517,17 @@ async function nbOptions(id){
  const nb=notebooks.find(n=>n.id===id);if(!nb)return;
  modal(`<h3>${esc(nb.name)}</h3>
  <button class="menuitem" id="nbRename">✏️ Renomear caderno</button>
+ <button class="menuitem" id="nbFolder">📁 Mover para pasta/subpasta<small>${nb.folder?"agora: "+esc(nb.folder):"sem pasta"}</small></button>
  <button class="menuitem" id="nbExport">💾 Exportar este caderno<small>backup só dele, para guardar ou mandar</small></button>
  <button class="menuitem" id="nbDelete">🗑️ Apagar caderno<small>apaga também as páginas dele</small></button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#nbFolder").onclick=async()=>{closeModal();const paths=folderPaths();
+  modal(`<h3>Mover “${esc(nb.name)}” para…</h3>`+paths.map(f=>`<button class="menuitem" data-tofolder="${esc(f)}">${f.includes("/")?"↳":"📁"} ${esc(f)}</button>`).join("")
+   +`<button class="menuitem" id="toFolderNew">➕ Nova pasta/subpasta<small>ex.: Faculdade/Anatomia</small></button><button class="menuitem" id="toFolderNone">📚 Sem pasta</button><button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+  const move=async f=>{nb.folder=f;saveFolderPath(f);await dbPut("notebooks",nb);closeModal();renderHome();toast(f?"📁 Caderno em "+f:"Caderno sem pasta")};
+  document.querySelectorAll("[data-tofolder]").forEach(b=>b.onclick=()=>move(b.dataset.tofolder));
+  $("#toFolderNone").onclick=()=>move("");
+  $("#toFolderNew").onclick=async()=>{closeModal();const name=await askText("Nova pasta/subpasta","Use barra para subpasta: ex.: Faculdade/Anatomia","","Mover para lá");if(name)move(name.split("/").map(x=>x.trim()).filter(Boolean).join("/"))};};
  $("#nbExport").onclick=()=>{closeModal();exportBackup(id)};
  $("#nbRename").onclick=async()=>{closeModal();const name=await askText("Renomear caderno","Novo nome:",nb.name);if(name){nb.name=name;await dbPut("notebooks",nb);renderHome()}};
  $("#nbDelete").onclick=async()=>{closeModal();if(notebooks.length===1){toast("Precisa ter pelo menos um caderno");return}
@@ -489,6 +544,8 @@ function newPageMenu(){
  <button class="menuitem" id="npPaste">📋 Colar imagem<small>depois de copiar o print, toque aqui e cole</small></button>
  <button class="menuitem" id="npLines">📝 Folha pautada<small>para escrever e fazer contas</small></button>
  <button class="menuitem" id="npGrid">▦ Folha quadriculada<small>boa para matemática</small></button>
+ <button class="menuitem" id="npDots">⠿ Folha pontilhada<small>boa para desenho e esquema</small></button>
+ <button class="menuitem" id="npCornell">🗂️ Folha Cornell<small>anotações + palavras-chave + resumo</small></button>
  <button class="menuitem" id="npBlank">⬜ Folha lisa</button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
  $("#npGallery").onclick=()=>{closeModal();$("#fileGallery").click()};
@@ -501,6 +558,8 @@ function newPageMenu(){
   }catch(e){toast("Toque e segure aqui e escolha Colar, ou use Print da galeria.")}};
  $("#npLines").onclick=()=>{closeModal();createBlankPage("pautado")};
  $("#npGrid").onclick=()=>{closeModal();createBlankPage("quadriculado")};
+ $("#npDots").onclick=()=>{closeModal();createBlankPage("pontilhado")};
+ $("#npCornell").onclick=()=>{closeModal();createBlankPage("cornell")};
  $("#npBlank").onclick=()=>{closeModal();createBlankPage("liso")};
 }
 $("#btnNewPage").onclick=newPageMenu;
@@ -631,10 +690,28 @@ async function drawBg(name){
  if(kind==="quadriculado"){x.strokeStyle="#d7e3ee";x.lineWidth=2;
   for(let gx=0;gx<=W;gx+=55){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,c.height);x.stroke()}
   for(let gy=0;gy<=c.height;gy+=55){x.beginPath();x.moveTo(0,gy);x.lineTo(W,gy);x.stroke()}}
+ if(kind==="pontilhado"){x.fillStyle="#aebfd0";for(let gx=45;gx<W;gx+=55)for(let gy=45;gy<c.height;gy+=55){x.beginPath();x.arc(gx,gy,4,0,7);x.fill()}}
+ if(kind==="cornell"){
+  x.strokeStyle="#bcd3e8";x.lineWidth=2;
+  for(let y=120;y<c.height-230;y+=64){x.beginPath();x.moveTo(330,y);x.lineTo(W,y);x.stroke()}
+  x.strokeStyle="#0b6e5d";x.lineWidth=5;x.beginPath();x.moveTo(330,0);x.lineTo(330,c.height-230);x.stroke();
+  x.beginPath();x.moveTo(0,c.height-230);x.lineTo(W,c.height-230);x.stroke();
+  x.fillStyle="#0a4f47";x.font="800 34px system-ui,Arial";
+  x.fillText("Palavras-chave",28,58);x.fillText("Anotações",360,58);x.fillText("Resumo",28,c.height-168);
+  x.fillStyle="#8aa39d";x.font="600 25px system-ui,Arial";
+  x.fillText("perguntas e ideias",28,96);x.fillText("o que o professor explicou",360,96);x.fillText("em 2 ou 3 linhas, com suas palavras",150,c.height-168);
+ }
 }
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
  if(s.t==="text"){x.fillStyle=s.c;x.font="800 "+(s.size||44)+"px system-ui,Arial";x.fillText(s.text,s.pts[0][0],s.pts[0][1]);x.restore();return}
+ if(s.t==="tape"){const a=s.pts[0],b=s.pts[s.pts.length-1];const rx=Math.min(a[0],b[0]),ry=Math.min(a[1],b[1]),rw=Math.abs(b[0]-a[0]),rh=Math.abs(b[1]-a[1]);
+  x.globalAlpha=s.revealed?0.16:0.96;x.fillStyle=s.c||"#f9a8d4";x.fillRect(rx,ry,rw,rh);
+  x.globalAlpha=s.revealed?0.25:0.55;x.strokeStyle="#fff";x.lineWidth=5;x.beginPath();
+  for(let d=-rh;d<rw;d+=34){x.moveTo(rx+Math.max(0,d),ry+Math.max(0,-d));x.lineTo(rx+Math.min(rw,d+rh),ry+Math.min(rh,rh-Math.max(0,-d)))}
+  x.stroke();x.globalAlpha=1;x.strokeStyle=s.c||"#f9a8d4";x.lineWidth=4;x.strokeRect(rx,ry,rw,rh);
+  if(!s.revealed){x.fillStyle="rgba(0,0,0,.55)";x.font="800 30px system-ui,Arial";x.textAlign="center";x.fillText("toque para revelar",rx+rw/2,ry+rh/2+10);x.textAlign="left"}
+  x.restore();return}
  if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
  else if(s.t==="marker"){x.globalAlpha=0.35;x.strokeStyle=s.c;x.lineWidth=s.w*5}
  else{x.strokeStyle=s.c;x.lineWidth=s.w}
@@ -974,7 +1051,7 @@ function arrowPts(start,tip,barbLen){
  return [start,tip,b1,tip.slice(),b2];
 }
 function beautifyStroke(st){
- if(!beautify||st.t==="eraser"||st.t==="text"||!st.pts||st.pts.length<3)return null;
+ if(!beautify||st.t==="eraser"||st.t==="tape"||st.t==="text"||!st.pts||st.pts.length<3)return null;
  const pts=st.pts,a=pts[0],b=pts[pts.length-1];
  const bb=strokeBBox(st),w=bb.x2-bb.x1,h=bb.y2-bb.y1,diag=Math.hypot(w,h);
  const total=pathLength(pts),chord=distPt(a,b);
@@ -1032,7 +1109,22 @@ function beautifyStroke(st){
  st.pts=smoothPts(pts);st.shape="suave";return "suave";
 }
 let lastBeautifyToast=0;
+function isScribbleErase(st){
+ if(st.t!=="pen"||!st.pts||st.pts.length<14)return false;
+ const bb=strokeBBox(st),w=bb.x2-bb.x1,h=bb.y2-bb.y1;
+ if(w<130||h>w*0.75)return false;
+ let reversals=0,lastDir=0;
+ for(let i=1;i<st.pts.length;i++){const dx=st.pts[i][0]-st.pts[i-1][0];if(Math.abs(dx)<9)continue;const dir=Math.sign(dx);if(lastDir&&dir!==lastDir)reversals++;lastDir=dir}
+ return reversals>=5&&pathLength(st.pts)>w*2.4;
+}
 function finishDrawing(st,name){
+ if(isScribbleErase(st)){
+  const arr=sheetStrokes(name),bb=strokeBBox(st);
+  const victims=arr.filter(x=>x!==st&&x.t!=="tape"&&rectsHit(strokeBBox(x),bb));
+  arr.splice(arr.indexOf(st),1);
+  if(victims.length){for(const v of victims)arr.splice(arr.indexOf(v),1);redrawInk(name);scheduleSave();toast("🧹 Riscou e apagou "+victims.length+" rabisco(s). Desfazer volta atrás.");return}
+  redrawInk(name);toast("Risco de apagar: passe o zigue-zague por cima do que quer apagar.");return;
+ }
  const kind=beautifyStroke(st);
  if(kind&&kind!=="suave"&&Date.now()-lastBeautifyToast>4000){
   lastBeautifyToast=Date.now();
@@ -1071,8 +1163,13 @@ for(const name of ["main","scratch"]){
           sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};
    return;
   }
+  if(readingMode){if(laserMode)moveLaser(e);return}
   if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};document.body.classList.add("panning");return}
   const p=pos(e,canvas);
+  if(tool==="tape"){
+   const hit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
+   if(hit){hit.revealed=!hit.revealed;redrawInk(name);scheduleSave();toast(hit.revealed?"👀 Revelado! Toque de novo para cobrir.":"🩹 Coberto de novo. Tente lembrar antes de revelar.");return}
+  }
   if(tool==="select"){
    const hh=selection&&selection.sheet===name?hitHandle(p,selection.rect):null;
    if(hh){
@@ -1094,7 +1191,8 @@ for(const name of ["main","scratch"]){
   }
   pushUndo();
   const w=tool==="eraser"?ERASER_SIZES[eraserIdx][0]:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
-  drawing={t:tool==="line"?"pen":tool,c:color,w,pts:[p],line:tool==="line"};
+  drawing={t:tool==="line"?"pen":tool,c:tool==="tape"?"#f9a8d4":color,w,pts:[p],line:tool==="line"||tool==="tape"};
+  if(audioRec&&audioRec.pageId===cur.id)drawing.at=Math.round((Date.now()-audioRec.startedAt)/100)/10;
   if(tool==="eraser")drawing.ev=2;
   sheetStrokes(name).push(drawing);redrawInk(name);
  });
@@ -1187,7 +1285,7 @@ $("#btnClearScratch").onclick=async()=>{
   pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
 
 /* ---------------- Toolbar ---------------- */
-const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
+const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["tape","🩹","Fita revelar"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
  +`<span class="tsep"></span>
@@ -1220,7 +1318,8 @@ function buildToolbar(){
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
   if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
-  if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.")});
+  if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
+  if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
  updateSelBar();syncRail();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";buildToolbar()});
  document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";buildToolbar();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
@@ -1246,6 +1345,10 @@ function moreMenu(){
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
  <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
+ <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota e ouvir no ponto certo</small></button>
+ <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
+ <button class="menuitem" id="mRead">📖 Modo leitura / apresentação<small>sem ferramentas, com laser</small></button>
+ <button class="menuitem" id="mSheet">📄 Trocar tipo de folha<small>pautada, quadriculada, pontilhada, Cornell…</small></button>
  <button class="menuitem" id="mPasteSel">📌 Colar rabisco copiado<small>cola nesta página o que você copiou</small></button>
  <button class="menuitem" id="mDup">📄 Duplicar página</button>
  <button class="menuitem" id="mMove">📚 Mover para outro caderno</button>
@@ -1256,6 +1359,10 @@ function moreMenu(){
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
  $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
+ $("#mAudio").onclick=()=>audioMenu();
+ $("#mFlash").onclick=()=>flashFromPage();
+ $("#mRead").onclick=()=>{closeModal();setReading(true)};
+ $("#mSheet").onclick=()=>sheetMenu();
  $("#mDup").onclick=async()=>{closeModal();const copy=JSON.parse(JSON.stringify(cur));
   copy.id=uid();copy.title=cur.title+" (cópia)";copy.created=Date.now();copy.updated=Date.now();
   pages.push(copy);await dbPut("pages",copy);toast("Página duplicada ✓");openPage(copy.id)};
@@ -1329,6 +1436,172 @@ async function downloadPdf(){
  toast("PDF baixado ✓");
 }
 
+
+/* ---------------- v15: folha, leitura/laser, áudio, flashcards, Pomodoro ---------------- */
+function sheetMenu(){
+ const kinds=[["pautado","📝 Pautada"],["quadriculado","▦ Quadriculada"],["pontilhado","⠿ Pontilhada"],["cornell","🗂️ Cornell"],["liso","⬜ Lisa"]];
+ modal(`<h3>Tipo de folha</h3><p>${cur.bg==="imagem"?"Esta página tem documento/print: trocar a folha substitui o fundo, mas mantém seus rabiscos.":"Seus rabiscos continuam no mesmo lugar."}</p>`
+  +kinds.map(([k,l])=>`<button class="menuitem" data-sheet="${k}">${l}${cur.bg===k?" ✓":""}</button>`).join("")
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ document.querySelectorAll("[data-sheet]").forEach(b=>b.onclick=async()=>{pushUndo();cur.bg=b.dataset.sheet;if(cur.h<1200)cur.h=1414;closeModal();await drawBg("main");redrawInk("main");scheduleSave();toast("Folha trocada ✓")});
+}
+function setReading(on){
+ readingMode=!!on;laserMode=false;
+ $("#editor").classList.toggle("reading",readingMode);
+ $("#laserBtn").classList.remove("laserOn");$("#laserDot").style.display="none";
+ if(readingMode){try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  toast("📖 Leitura/apresentação: role ou troque de página. Toque em 🔴 Laser para apontar.")}
+ else{try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}}
+ queueSideScroll();
+}
+function moveLaser(e){const d=$("#laserDot");d.style.display="block";d.style.left=e.clientX+"px";d.style.top=e.clientY+"px"}
+$("#readExit").onclick=()=>setReading(false);
+$("#readPrev").onclick=()=>goPage(-1);
+$("#readNext").onclick=()=>goPage(1);
+$("#laserBtn").onclick=()=>{laserMode=!laserMode;$("#laserBtn").classList.toggle("laserOn",laserMode);if(!laserMode)$("#laserDot").style.display="none";toast(laserMode?"🔴 Laser ligado: arraste o dedo sobre a página.":"Laser desligado")};
+document.addEventListener("pointermove",e=>{if(readingMode&&laserMode&&e.buttons)moveLaser(e)},{passive:true});
+document.addEventListener("pointerdown",e=>{if(readingMode&&laserMode&&!e.target.closest("#readBar"))moveLaser(e)},{passive:true});
+
+/* Áudio sincronizado simples: grava nesta página; cada rabisco guarda o segundo */
+let audioRec=null,audioPlayer=null;
+const fmtClock=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function audioMarks(){const all=[...(cur.strokes||[]),...(cur.scratch||[])].filter(st=>typeof st.at==="number");return all.sort((a,b)=>a.at-b.at)}
+function audioMenu(){
+ const has=cur.audio&&cur.audio.data,marks=has?audioMarks():[];
+ modal(`<h3>🎙️ Áudio da aula</h3>
+ <p>${audioRec?"<span class='recDot'></span> <b>Gravando…</b> Continue anotando: cada rabisco guarda o momento. Toque em Parar quando acabar.":has?"Áudio salvo nesta página ("+fmtClock(cur.audio.dur)+"). Toque num momento para ouvir dali — é onde você fez aquele rabisco.":"Grave a explicação enquanto anota. Depois, toque num rabisco/momento e ouça exatamente o que foi dito ali."}</p>
+ ${audioRec?`<button class="menuitem" id="auStop">⏹️ Parar e salvar gravação</button>`
+  :`<button class="menuitem" id="auRec">🔴 Gravar áudio desta página<small>precisa permitir o microfone</small></button>`}
+ ${has&&!audioRec?`<button class="menuitem" id="auPlay">▶️ Ouvir do começo</button>
+  <button class="menuitem" id="auPause">⏸️ Pausar</button>
+  ${marks.length?marks.map((st,i)=>`<button class="audiomark" data-aumark="${st.at}"><span>✏️ Rabisco ${i+1}</span><b>${fmtClock(st.at)}</b></button>`).join(""):"<p>Nenhum rabisco com momento ainda. Grave e anote ao mesmo tempo.</p>"}
+  <button class="menuitem" id="auDel">🗑️ Apagar áudio desta página</button>`:""}
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ const rec=$("#auRec");if(rec)rec.onclick=startAudioRec;
+ const stop=$("#auStop");if(stop)stop.onclick=stopAudioRec;
+ const play=$("#auPlay");if(play)play.onclick=()=>playAudioAt(0);
+ const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();toast("⏸️ Áudio pausado")};
+ document.querySelectorAll("[data-aumark]").forEach(b=>b.onclick=()=>playAudioAt(parseFloat(b.dataset.aumark)));
+ const del=$("#auDel");if(del)del.onclick=async()=>{closeModal();if(await askConfirm("Apagar o áudio?","Só o áudio desta página. Rabiscos e documento ficam.")){cur.audio=null;await saveNow(true);toast("Áudio apagado")}};
+}
+async function startAudioRec(){
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast("Este aparelho/navegador não permite gravar aqui.");return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mr=new MediaRecorder(stream),chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  audioRec={mr,stream,chunks,pageId:cur.id,startedAt:Date.now()};
+  mr.onstop=async()=>{
+   const dur=(Date.now()-audioRec.startedAt)/1000;
+   const blob=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
+   stream.getTracks().forEach(t=>t.stop());
+   const pageId=audioRec.pageId;audioRec=null;
+   const data=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob)});
+   const pg=pages.find(x=>x.id===pageId);if(pg){pg.audio={data,dur,created:Date.now()};if(cur&&cur.id===pageId)await saveNow(true);else await dbPut("pages",pg)}
+   toast("🎙️ Áudio salvo nesta página ("+fmtClock(dur)+") ✓");audioMenu();
+  };
+  mr.start();closeModal();toast("🔴 Gravando… anote normalmente. Mais → Áudio da aula para parar.");
+ }catch(e){toast("Não consegui usar o microfone. Permita o microfone e tente de novo.")}
+}
+function stopAudioRec(){if(audioRec&&audioRec.mr.state!=="inactive")audioRec.mr.stop()}
+function playAudioAt(sec){
+ if(!cur.audio||!cur.audio.data){toast("Nenhum áudio nesta página ainda.");return}
+ if(!audioPlayer)audioPlayer=new Audio();
+ if(audioPlayer.src!==cur.audio.data)audioPlayer.src=cur.audio.data;
+ audioPlayer.currentTime=Math.max(0,sec||0);
+ audioPlayer.play().then(()=>toast("▶️ Ouvindo a partir de "+fmtClock(sec))).catch(()=>toast("Não consegui tocar o áudio agora."));
+}
+
+/* Flashcards de estudo (repetição simples) */
+function loadCards(){try{return JSON.parse(localStorage.getItem("jardel-notes-flashcards")||"[]")}catch(e){return[]}}
+function saveCards(c){try{localStorage.setItem("jardel-notes-flashcards",JSON.stringify(c))}catch(e){toast("Sem espaço para salvar flashcards neste aparelho.")}}
+async function addCard(q,a,source){
+ const cards=loadCards();cards.push({id:uid(),q,a,source:source||"",box:0,due:Date.now(),created:Date.now()});saveCards(cards);
+ toast("🃏 Flashcard criado ✓ ("+cards.length+" no total)");
+}
+async function flashFromPage(){
+ closeModal();
+ const q=await askText("🃏 Novo flashcard","Pergunta (frente do cartão):",cur.title,"Continuar");if(!q)return;
+ const texts=[...(cur.strokes||[]),...(cur.scratch||[])].filter(st=>st.t==="text").map(st=>st.text).join(" ");
+ const a=await askText("Resposta do flashcard","Resposta (verso). Seja curto:",texts,"Criar flashcard");if(!a)return;
+ addCard(q,a,cur.title);
+}
+function flashMenu(){
+ const cards=loadCards(),due=cards.filter(c=>(c.due||0)<=Date.now());
+ modal(`<h3>🃏 Flashcards</h3><p>${cards.length} cartão(ões) · <b>${due.length} para revisar agora</b>. Toque no cartão para virar. “Acertei” espaça a revisão; “Errei” traz de volta logo.</p>
+ <button class="menuitem" id="flStudy">▶️ Revisar agora<small>${due.length?due.length+" esperando":"nenhum vencido — revisa todos"}</small></button>
+ <button class="menuitem" id="flAdd">➕ Criar flashcard<small>pergunta e resposta suas</small></button>
+ ${cards.length?`<button class="menuitem" id="flList">📋 Ver todos (${cards.length})</button>`:""}
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#flStudy").onclick=()=>studyCards();
+ $("#flAdd").onclick=async()=>{closeModal();const q=await askText("🃏 Novo flashcard","Pergunta:","","Continuar");if(!q)return;const a=await askText("Resposta","Resposta curta:","","Criar");if(a){addCard(q,a,"");flashMenu()}};
+ const fl=$("#flList");if(fl)fl.onclick=()=>{
+  modal(`<h3>Seus flashcards</h3>`+loadCards().map(c=>`<div class="menuitem" style="cursor:default"><span>🃏 ${esc(c.q)}<small>${esc(c.a)}${c.source?" · "+esc(c.source):""}</small></span><button class="btn danger small" data-delcard="${c.id}" style="margin-left:auto">Apagar</button></div>`).join("")
+   +`<button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+  document.querySelectorAll("[data-delcard]").forEach(b=>b.onclick=()=>{saveCards(loadCards().filter(c=>c.id!==b.dataset.delcard));flashMenu()});
+ };
+}
+function studyCards(){
+ let cards=loadCards().filter(c=>(c.due||0)<=Date.now());
+ if(!cards.length)cards=loadCards();
+ if(!cards.length){toast("Nenhum flashcard ainda. Crie o primeiro!");flashMenu();return}
+ let i=0,flipped=false,right=0;
+ const show=()=>{
+  if(i>=cards.length){modal(`<div class="guideBig">🏆</div><h3 style="text-align:center">Revisão terminada!</h3><p style="text-align:center">Você acertou <b>${right} de ${cards.length}</b>. Volte amanhã: repetir espaçado fixa de verdade.</p><button class="btn" style="width:100%" onclick="closeModal()">Terminar ✓</button>`);return}
+  const c=cards[i];
+  modal(`<p style="text-align:center;font-weight:900">Cartão ${i+1} de ${cards.length}${c.source?" · "+esc(c.source):""}</p>
+  <div class="flashcard" id="flashCard"><small>${flipped?"RESPOSTA — toque para voltar":"PERGUNTA — pense e toque para virar"}</small><div class="${flipped?"fa":"fq"}">${esc(flipped?c.a:c.q)}</div></div>
+  ${flipped?`<div class="row" style="margin-top:12px"><button class="btn danger" id="flWrong" style="flex:1">❌ Errei</button><button class="btn" id="flRight" style="flex:1;background:#059669">✅ Acertei</button></div>`
+   :`<button class="btn" id="flFlip" style="width:100%;margin-top:12px">Virar cartão</button>`}
+  <button class="btn soft" style="width:100%;margin-top:8px" onclick="closeModal()">Parar por aqui</button>`);
+  const flip=()=>{flipped=!flipped;show()};
+  $("#flashCard").onclick=flip;const fb=$("#flFlip");if(fb)fb.onclick=flip;
+  const grade=ok=>{
+   const all=loadCards(),card=all.find(x=>x.id===c.id);
+   if(card){card.box=ok?Math.min(5,(card.box||0)+1):0;const days=[0,1,3,7,15,30][card.box];card.due=Date.now()+days*86400000;saveCards(all)}
+   if(ok)right++;i++;flipped=false;show();
+  };
+  const wr=$("#flWrong"),rt=$("#flRight");if(wr)wr.onclick=()=>grade(false);if(rt)rt.onclick=()=>grade(true);
+ };
+ show();
+}
+$("#qFlash").onclick=flashMenu;
+
+/* Pomodoro */
+let pomo={mode:"foco",left:25*60,running:false,timer:null,cycles:0};
+function pomoLabel(){return (pomo.mode==="foco"?"🍅 ":"☕ ")+fmtClock(pomo.left)}
+function renderPomo(){const chip=$("#pomoChip");chip.textContent=pomoLabel()+(pomo.running?"":" ⏸");chip.classList.toggle("hidden",!(pomo.running||pomo.left!==(pomo.mode==="foco"?25*60:5*60)));chip.classList.toggle("break",pomo.mode!=="foco")}
+function pomoTick(){
+ pomo.left--;
+ if(pomo.left<=0){
+  clearInterval(pomo.timer);pomo.running=false;
+  try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(e){}
+  if(pomo.mode==="foco"){pomo.cycles++;pomo.mode="pausa";pomo.left=5*60;toast("🍅 Foco terminado! Pausa de 5 minutos. Levanta, bebe água.")}
+  else{pomo.mode="foco";pomo.left=25*60;toast("☕ Pausa terminada. Bora mais 25 de foco?")}
+ }
+ renderPomo();
+}
+function pomoMenu(){
+ modal(`<h3>🍅 Pomodoro</h3><p>Estude <b>25 minutos</b> sem parar, descanse <b>5</b>. O relógio fica no cantinho da tela, também dentro da página.</p>
+ <div class="guideBig">${pomoLabel()}</div>
+ <p style="text-align:center">${pomo.mode==="foco"?"Tempo de foco":"Tempo de pausa"} · ${pomo.cycles} ciclo(s) de foco feitos</p>
+ <div class="row"><button class="btn" id="poToggle" style="flex:1">${pomo.running?"⏸️ Pausar":"▶️ Começar"}</button><button class="btn soft" id="poReset">↺ Zerar</button></div>
+ <div class="row" style="margin-top:8px"><button class="btn soft" id="po25" style="flex:1">Foco 25</button><button class="btn soft" id="po50" style="flex:1">Foco 50</button><button class="btn soft" id="po5" style="flex:1">Pausa 5</button></div>
+ <button class="btn soft" style="width:100%;margin-top:8px" onclick="closeModal()">Fechar</button>`);
+ const set=(mode,min)=>{clearInterval(pomo.timer);pomo.mode=mode;pomo.left=min*60;pomo.running=false;renderPomo();pomoMenu()};
+ $("#po25").onclick=()=>set("foco",25);$("#po50").onclick=()=>set("foco",50);$("#po5").onclick=()=>set("pausa",5);
+ $("#poReset").onclick=()=>set(pomo.mode,pomo.mode==="foco"?25:5);
+ $("#poToggle").onclick=()=>{
+  pomo.running=!pomo.running;clearInterval(pomo.timer);
+  if(pomo.running){pomo.timer=setInterval(pomoTick,1000);toast("🍅 "+(pomo.mode==="foco"?"Foco! Só você e a página.":"Pausa: relaxa um pouco."));closeModal()}
+  else pomoMenu();
+  renderPomo();
+ };
+}
+$("#qPomo").onclick=pomoMenu;
+$("#pomoChip").onclick=pomoMenu;
+renderPomo();
+
 /* ---------------- Busca nas anotações ---------------- */
 const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function pageSearchText(p){
@@ -1400,7 +1673,8 @@ const GUIDE=[
  ["🖊️","3. Rabisque com as canetas","Embaixo ficam as canetas grandes coloridas, igual ao Word: toque na cor e escreva com o dedo. Marca-texto destaca e a borracha apaga no tamanho que você escolher.",null],
  ["✨","4. Ajeitar desenho","Com o botão ✨ Ajeitar desenho ligado, linha torta fica reta e círculo/quadrado/seta ficam certinhos. E com ⬚ Selecionar você copia, move e aumenta qualquer rabisco.",null],
  ["🧮","5. Contas no rascunho","Logo abaixo da questão fica o rascunho quadriculado. Dois dedos dão zoom sem riscar. Tudo salva sozinho!",null],
- ["🔎","6. Ache e guarde","Use a busca para achar títulos e textos das anotações. E faça backup de vez em quando para nunca perder nada.",()=>backupMenu()],
+ ["🩹","6. Fita, flashcards e Pomodoro","Cubra a resposta com a Fita revelar, crie Flashcards para revisar e use o Pomodoro para focar 25 minutos. Pastas e subpastas organizam as matérias.",()=>flashMenu()],
+ ["🔎","7. Ache e guarde","Use a busca para achar títulos e textos das anotações. E faça backup de vez em quando para nunca perder nada.",()=>backupMenu()],
 ];
 function guidedHelp(step=0){
  const [ic,title,text,action]=GUIDE[step];
@@ -1443,7 +1717,9 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>8️⃣ <b>⛶</b> no topo deixa o documento quase na tela toda. A <b>barrinha laranja de rolagem</b> continua na lateral direita para arrastar. Toque na <b>setinha esmaecida</b> ao lado dela para mostrar/esconder os botões; <b>⤢ Sair</b> volta fácil para a tela normal.</p>
  <p>9️⃣ Para <b>excluir páginas</b>: na tela inicial toque em <b>☑️ Selecionar páginas</b> (ou segure uma miniatura), marque uma ou várias e toque em <b>🗑️ Excluir selecionadas</b>. Ele pede confirmação antes.</p>
  <p>🔟 <b>Gestos:</b> toque com <b>2 dedos</b> desfaz, com <b>3 dedos</b> refaz; deslize da <b>borda esquerda/direita</b> troca de página. Pinça dá zoom.</p>
- <p>1️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣1️⃣ <b>Pastas/subpastas:</b> crie em ➕ Nova pasta (ex.: Faculdade/Anatomia) e segure um caderno para mover. <b>Folhas:</b> pautada, quadriculada, pontilhada e Cornell. <b>🩹 Fita revelar</b> cobre a resposta; toque para revelar. <b>Riscar em zigue-zague</b> por cima apaga sem trocar de ferramenta.</p>
+ <p>1️⃣2️⃣ <b>🃏 Flashcards</b> e <b>🍅 Pomodoro</b> ficam na tela inicial. Na página, <b>Mais → 🎙️ Áudio da aula</b> grava enquanto você anota e ouve no momento do rabisco; <b>Mais → 📖 Leitura/apresentação</b> esconde as ferramentas e libera o <b>laser</b>.</p>
+ <p>1️⃣3️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
