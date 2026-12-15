@@ -249,7 +249,7 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 #editor.reading #viewport{background:#20242b}
 #laserDot{position:fixed;z-index:95;width:26px;height:26px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,#ff2d2d 35%,rgba(255,45,45,.25) 70%,transparent 72%);box-shadow:0 0 24px 8px rgba(255,45,45,.55);transform:translate(-50%,-50%);display:none}
 #readBar{display:none}
-#editor.reading #readBar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:94;gap:8px;background:rgba(20,22,28,.82);backdrop-filter:blur(14px);padding:8px;border-radius:999px}
+#editor.reading ~ #readBar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:94;gap:8px;background:rgba(20,22,28,.82);backdrop-filter:blur(14px);padding:8px;border-radius:999px}
 #readBar button{border:0;border-radius:999px;min-height:52px;padding:8px 16px;font-weight:900;font-size:16px;background:#fff;color:#111}
 #readBar button.laserOn{background:#dc2626;color:#fff}
 .audiomark{display:flex;width:100%;justify-content:space-between;gap:10px;text-align:left;background:#f2f2f7;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:800;margin:8px 0}
@@ -356,6 +356,69 @@ input[type=color]{width:34px;height:34px}
 #toast{bottom:24px}
 #pomoChip{bottom:calc(14px + env(safe-area-inset-bottom))}
 @media(min-width:760px){.toolbar{width:46px;margin:0}}
+
+/* ---------- v17 correções do teste completo ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+*,*::before,*::after{min-width:0}
+button,input,textarea,select{max-width:100%}
+h1,h2,h3,p,small,.menuitem,.btn,.nb,.pagecard .t,.tabbtn,.folderchip,.flashcard .fq,.flashcard .fa{overflow-wrap:anywhere;word-break:break-word}
+#modal{max-height:min(92dvh,900px);overflow-y:auto;overscroll-behavior:contain}
+#modal input.invalid{border:3px solid #dc2626!important;outline:3px solid rgba(220,38,38,.18)}
+.fieldwarn{display:none;color:#b91c1c;font-weight:900;margin:8px 2px 0}
+.fieldwarn.show{display:block}
+#toast{z-index:120;max-height:38dvh;overflow:auto;overflow-wrap:anywhere}
+/* leitura: sair sempre visível e tocável, laser nunca prende */
+#editor.reading .edtop,#editor.reading .tabbar,#editor.reading .pagenav,#editor.reading .toolbar,#editor.reading .chromeHandle,#editor.reading #sideHandle,#editor.reading #sideRail{display:none!important}
+#editor.reading #zoomWrap{padding:8px 34px 86px 8px}
+#editor.reading ~ #readBar{display:flex;z-index:130;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;border-radius:24px}
+#readBar button{min-height:52px;min-width:52px;touch-action:manipulation}
+#readExit{background:#dc2626!important;color:#fff!important;font-size:18px!important}
+#laserDot{z-index:125}
+/* tela grande: canvas recebe toque; controles só nas bordas */
+#editor.full #vpWrap{inset:0}
+#editor.full #viewport,#editor.full canvas.ink{touch-action:none;pointer-events:auto}
+#editor.full #sideHandle{width:44px;height:128px;opacity:.86}
+#editor.full #sideRail{max-height:calc(100dvh - 16px);overscroll-behavior:contain}
+#sideRail button{min-width:72px;min-height:56px}
+/* lateral celular: nomes visíveis e alvo de toque de verdade */
+.toolbar{width:54px;left:4px;padding:5px 4px}
+#zoomWrap{padding-left:62px}
+#editor.hide-bottom #zoomWrap{padding-left:8px}
+.tool{width:46px;min-width:46px;height:50px;min-height:50px;font-size:8px;line-height:1.05;font-weight:900;gap:2px;overflow:hidden}
+.tool .ic{font-size:20px;line-height:1}
+.tool.beautify:after{display:block;content:"Ajeitar";font-size:8px}
+.penbtn{width:44px;height:44px;min-height:44px;font-size:7px;line-height:1}
+.sizebtn{width:44px;min-width:44px;height:44px;min-height:44px}
+.selbtn{width:46px;min-width:46px;height:50px;min-height:50px;font-size:8px;line-height:1.05;font-weight:900;overflow:hidden}
+.selbtn:before{display:block;font-size:18px;line-height:1.1}
+.eraserbtn{width:46px;min-width:46px;height:46px;min-height:46px}
+input[type=color]{width:44px;height:44px;min-height:44px}
+/* alças de esconder maiores */
+.chromeHandle{width:82px;height:30px;font-size:18px;opacity:.92;z-index:60}
+#chromeTop{top:calc(70px + env(safe-area-inset-top))}
+#editor.hide-top #chromeTop{top:calc(4px + env(safe-area-inset-top))}
+#chromeBottom{left:60px;width:30px;height:82px}
+#editor.hide-bottom #chromeBottom{left:4px}
+/* rascunho: divisão clara e arrastável */
+#scratchBlock{margin-top:18px;border-top:6px solid var(--orange);padding-top:8px;scroll-margin-top:84px}
+#scratchBlock .sheetlabel{display:flex!important;align-items:center;justify-content:space-between;background:rgba(255,255,255,.9);border-radius:12px;padding:5px 8px;font-size:14px}
+#scratchDivider{height:34px;margin:2px auto 6px;width:min(280px,80%);border:0;border-radius:999px;background:rgba(249,115,22,.92);color:#fff;font-weight:900;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#sheetScratch{height:var(--scratchH);min-height:180px}
+#sheetScratch canvas{width:100%;height:100%;display:block}
+/* início celular sem cortes */
+.hero{min-width:0}.hero>div{min-width:0}.quick button{min-width:0}.searchbox input{min-width:0;flex:1}
+.pages{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
+.pagecard{min-width:0}.nb{overflow-wrap:anywhere}
+@media(max-width:560px){
+ header.top{padding:16px 12px 6px}.hero{gap:12px}.hero img{width:72px;height:72px;flex:0 0 72px}.hero h1{font-size:31px}.hero .slogan{font-size:16px}header.top p{font-size:14px}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:9px 5px}.stat b{font-size:19px}.stat span{font-size:11px}
+ .wrap{padding:10px 10px 104px}.quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick button{padding:12px 10px;font-size:16px;min-height:74px}
+ .searchbox{padding:7px 9px}.row>.btn{flex:1 1 150px}.nb{min-width:142px;min-height:104px}.pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .pagecard img{height:150px}.fabbar{left:8px;right:8px}.folderchip{max-width:82vw;white-space:normal;text-align:left}
+ .tabbar{right:158px}.pagenav{width:150px}.edtop .title{min-width:0;flex:1}.edtop .title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #readBar{left:8px;right:8px;transform:none}#readBar button{flex:1 1 68px;padding:8px 6px;font-size:15px}
+}
+@media(max-width:380px){.quick{grid-template-columns:1fr 1fr}.hero img{width:60px;height:60px;flex-basis:60px}.hero h1{font-size:27px}.pages{gap:8px}.pagecard .meta{padding:8px}}
 </style>
 </head>
 <body>
@@ -398,7 +461,7 @@ input[type=color]{width:34px;height:34px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v16 — tela máxima, ferramentas na lateral translúcida</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v17 — correções do teste completo</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -430,7 +493,7 @@ input[type=color]{width:34px;height:34px}
         <canvas id="inkMain" class="ink"></canvas>
       </div>
       <div id="scratchBlock">
-        <div class="sheetlabel"><span>🧮 Rascunho / cálculos</span><button id="btnClearScratch">Apagar rascunho</button></div>
+        <button id="scratchDivider" type="button" aria-label="Arraste para mudar a altura do rascunho" title="Arraste para mudar a altura do rascunho">↕ Rascunho — arraste a divisão</button><div class="sheetlabel"><span>🧮 Rascunho / cálculos</span><button id="btnClearScratch">Apagar rascunho</button></div>
         <div class="sheet" id="sheetScratch">
           <canvas id="bgScratch"></canvas>
           <canvas id="inkScratch" class="ink"></canvas>
@@ -511,9 +574,12 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hi
 function modal(html){$("#modal").innerHTML=html;$("#modalBack").classList.remove("hidden")}
 function closeModal(){$("#modalBack").classList.add("hidden")}
 $("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()});
-function askText(title,label,value,okLabel){return new Promise(res=>{modal(`<h3>${title}</h3><p>${label}</p><input type="text" id="mInput" value="${(value||"").replace(/"/g,"&quot;")}"><div class="row"><button class="btn" id="mOk" style="flex:1">${okLabel||"Salvar"}</button><button class="btn soft" id="mCancel">Cancelar</button></div>`);
- const i=$("#mInput");i.focus();i.select();
- $("#mOk").onclick=()=>{const v=i.value.trim();closeModal();res(v||null)};
+function askText(title,label,value,okLabel){return new Promise(res=>{modal(`<h3>${title}</h3><p>${label}</p><input type="text" id="mInput" value="${(value||"").replace(/"/g,"&quot;")}" aria-describedby="mWarn"><div class="fieldwarn" id="mWarn" role="alert">⚠️ Escreva alguma coisa antes de continuar.</div><div class="row" style="margin-top:12px"><button class="btn" id="mOk" style="flex:1">${okLabel||"Salvar"}</button><button class="btn soft" id="mCancel">Cancelar</button></div>`);
+ const i=$("#mInput"),warn=$("#mWarn");i.focus();i.select();
+ const clearWarn=()=>{i.classList.remove("invalid");warn.classList.remove("show")};
+ i.addEventListener("input",clearWarn);
+ i.addEventListener("keydown",e=>{if(e.key==="Enter")$("#mOk").click()});
+ $("#mOk").onclick=()=>{const v=i.value.trim();if(!v){i.classList.add("invalid");warn.classList.add("show");i.focus();toast("⚠️ Campo vazio: escreva alguma coisa para continuar.");return}closeModal();res(v)};
  $("#mCancel").onclick=()=>{closeModal();res(null)};})}
 function askConfirm(title,text,okLabel){return new Promise(res=>{modal(`<h3>${title}</h3><p>${text}</p><div class="row"><button class="btn danger" id="mOk" style="flex:1">${okLabel||"Sim, apagar"}</button><button class="btn soft" id="mCancel">Cancelar</button></div>`);
  $("#mOk").onclick=()=>{closeModal();res(true)};$("#mCancel").onclick=()=>{closeModal();res(false)};})}
@@ -532,7 +598,7 @@ async function loadAll(){
  if(!notebooks.find(n=>n.id===curNb))curNb=notebooks[0].id;
  renderHome();
 }
-function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>b.updated-a.updated)}
+function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>(a.created-b.created)||String(a.title).localeCompare(String(b.title)))}
 function pageDocNum(p){const m=String(p&&p.title||"").match(/p[áa]g\.?\s*(\d+)\s*$/i)||String(p&&p.title||"").match(/^P[áa]gina\s+(\d+)\b/i);return m?parseInt(m[1],10):null}
 function pageDisplayTitle(p){const t=String(p&&p.title||"Página");const m=t.match(/^(.*?)\s+—\s+p[áa]g\.?\s*(\d+)\s*$/i);return m?("Página "+m[2]+" — "+m[1]):t}
 async function thumbFromImg(src,strokes){
@@ -551,6 +617,26 @@ async function repairThumbs(list){
 }
 function folderPaths(){const set=new Set();for(const n of notebooks){const f=(n.folder||"").trim();if(!f)continue;const parts=f.split("/").map(x=>x.trim()).filter(Boolean);let cur="";for(const part of parts){cur=cur?cur+"/"+part:part;set.add(cur)}}try{for(const f of JSON.parse(localStorage.getItem("jardel-notes-folders")||"[]"))if(f)set.add(f)}catch(e){}return [...set].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
 function saveFolderPath(f){try{const a=JSON.parse(localStorage.getItem("jardel-notes-folders")||"[]");if(f&&!a.includes(f)){a.push(f);localStorage.setItem("jardel-notes-folders",JSON.stringify(a))}}catch(e){}}
+function setFolderPaths(paths){try{localStorage.setItem("jardel-notes-folders",JSON.stringify([...new Set(paths.filter(Boolean))]))}catch(e){}}
+async function folderOptions(path){
+ if(!path)return;
+ const count=notebooks.filter(n=>(n.folder||"")===path||(n.folder||"").startsWith(path+"/")).length;
+ modal(`<h3>📁 ${esc(path)}</h3><p>${count} caderno(s) nesta pasta/subpastas.</p>
+ <button class="menuitem" id="folderRename">✏️ Renomear pasta</button>
+ <button class="menuitem" id="folderDelete">🗑️ Apagar pasta<small>os cadernos não são apagados; ficam sem pasta</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#folderRename").onclick=async()=>{closeModal();const name=await askText("Renomear pasta","Novo nome/caminho. Para subpasta, use barra: ex.: Faculdade/Anatomia",path,"Renomear");if(!name)return;
+  const np=name.split("/").map(x=>x.trim()).filter(Boolean).join("/");if(!np||np===path)return;
+  for(const nb of notebooks){const f=nb.folder||"";if(f===path||f.startsWith(path+"/")){nb.folder=np+f.slice(path.length);await dbPut("notebooks",nb)}}
+  setFolderPaths(folderPaths().map(f=>f===path?np:(f.startsWith(path+"/")?np+f.slice(path.length):f)));
+  if(curFolder===path||curFolder.startsWith(path+"/")){curFolder=np+curFolder.slice(path.length);localStorage.setItem("jardel-notes-folder",curFolder)}
+  renderHome();toast("📁 Pasta renomeada para "+np)};
+ $("#folderDelete").onclick=async()=>{closeModal();if(!await askConfirm("Apagar a pasta?","A pasta <b>"+esc(path)+"</b> e suas subpastas saem da organização. <b>Os cadernos e páginas não serão apagados</b>; eles ficam sem pasta.","Sim, apagar pasta"))return;
+  for(const nb of notebooks){const f=nb.folder||"";if(f===path||f.startsWith(path+"/")){nb.folder="";await dbPut("notebooks",nb)}}
+  setFolderPaths(folderPaths().filter(f=>f!==path&&!f.startsWith(path+"/")));
+  if(curFolder===path||curFolder.startsWith(path+"/")){curFolder="";localStorage.setItem("jardel-notes-folder","")}
+  renderHome();toast("📁 Pasta apagada. Cadernos mantidos, sem pasta.")};
+}
 function inFolder(nb){if(!curFolder)return true;const f=(nb.folder||"").trim();return f===curFolder||f.startsWith(curFolder+"/")}
 function renderFolders(){
  const bar=$("#folderBar");if(!bar)return;
@@ -559,7 +645,12 @@ function renderFolders(){
  bar.innerHTML=`<button class="folderchip ${!curFolder?"sel":""}" data-folder="">📚 Todas as pastas</button>`
   +paths.map(f=>`<button class="folderchip ${curFolder===f?"sel":""}" data-folder="${esc(f)}">${f.includes("/")?"↳":"📁"} ${esc(f)}</button>`).join("")
   +`<button class="folderchip add" id="folderAdd">➕ Nova pasta</button>`;
- bar.querySelectorAll("[data-folder]").forEach(b=>b.onclick=()=>{curFolder=b.dataset.folder;localStorage.setItem("jardel-notes-folder",curFolder);const first=notebooks.find(inFolder);if(first&&!inFolder(notebooks.find(n=>n.id===curNb)||{})){curNb=first.id;localStorage.setItem("caderno-cur-nb",curNb)}renderHome()});
+ bar.querySelectorAll("[data-folder]").forEach(b=>{let ft=null,longAt=0;
+  if(b.dataset.folder){b.title="Toque para abrir. Segure para renomear ou apagar a pasta.";
+   b.addEventListener("pointerdown",()=>{ft=setTimeout(()=>{longAt=Date.now();folderOptions(b.dataset.folder)},650)});
+   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(ft)));
+   b.addEventListener("contextmenu",e=>{e.preventDefault();folderOptions(b.dataset.folder)});}
+  b.onclick=()=>{if(Date.now()-longAt<700)return;curFolder=b.dataset.folder;localStorage.setItem("jardel-notes-folder",curFolder);const first=notebooks.find(inFolder);if(first&&!inFolder(notebooks.find(n=>n.id===curNb)||{})){curNb=first.id;localStorage.setItem("caderno-cur-nb",curNb)}renderHome()}});
  $("#folderAdd").onclick=async()=>{const name=await askText("Nova pasta","Nome da pasta. Para subpasta, use barra: ex.: Faculdade/Anatomia","","Criar pasta");if(!name)return;const f=name.split("/").map(x=>x.trim()).filter(Boolean).join("/");saveFolderPath(f);curFolder=f;localStorage.setItem("jardel-notes-folder",f);renderHome();toast("📁 Pasta criada: "+f+". Segure um caderno para mover para ela.")};
 }
 function renderHome(){
@@ -807,7 +898,11 @@ async function drawBg(name){
 }
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
- if(s.t==="text"){x.fillStyle=s.c;x.font="800 "+(s.size||44)+"px system-ui,Arial";x.fillText(s.text,s.pts[0][0],s.pts[0][1]);x.restore();return}
+ if(s.t==="text"){x.fillStyle=s.c;const fs=s.size||44;x.font="800 "+fs+"px system-ui,Arial";const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
+  const flush=()=>{if(line)x.fillText(line,s.pts[0][0],yy);yy+=fs*1.25;line=""};
+  for(const word of words){let w=word;while(x.measureText(w).width>maxW&&w.length>1){let cut=w.length-1;while(cut>1&&x.measureText(w.slice(0,cut)).width>maxW)cut--;if(line)flush();x.fillText(w.slice(0,cut),s.pts[0][0],yy);yy+=fs*1.25;w=w.slice(cut)}
+   const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){flush();line=w}else line=test}
+  flush();x.restore();return}
  if(s.t==="tape"){const a=s.pts[0],b=s.pts[s.pts.length-1];const rx=Math.min(a[0],b[0]),ry=Math.min(a[1],b[1]),rw=Math.abs(b[0]-a[0]),rh=Math.abs(b[1]-a[1]);
   x.globalAlpha=s.revealed?0.16:0.96;x.fillStyle=s.c||"#f9a8d4";x.fillRect(rx,ry,rw,rh);
   x.globalAlpha=s.revealed?0.25:0.55;x.strokeStyle="#fff";x.lineWidth=5;x.beginPath();
@@ -827,7 +922,7 @@ function drawStroke(x,s){
  x.stroke();x.restore();
 }
 function strokeBBox(s){
- if(s.t==="text"){const fs=s.size||44;return{x1:s.pts[0][0],y1:s.pts[0][1]-fs,x2:s.pts[0][0]+Math.max(60,(s.text||"").length*fs*0.55),y2:s.pts[0][1]+10}}
+ if(s.t==="text"){const fs=s.size||44;const maxW=Math.max(160,W-s.pts[0][0]-24);const est=Math.min(maxW,Math.max(60,(s.text||"").length*fs*0.55));const lines=Math.max(1,Math.ceil(((s.text||"").length*fs*0.55)/maxW));return{x1:s.pts[0][0],y1:s.pts[0][1]-fs,x2:Math.min(W-8,s.pts[0][0]+est),y2:s.pts[0][1]+(lines-1)*fs*1.25+10}}
  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pad=Math.max(14,(s.w||5)*2);
  for(const pt of s.pts){x1=Math.min(x1,pt[0]);y1=Math.min(y1,pt[1]);x2=Math.max(x2,pt[0]);y2=Math.max(y2,pt[1])}
  return{x1:x1-pad,y1:y1-pad,x2:x2+pad,y2:y2+pad};
@@ -838,19 +933,19 @@ function rectsHit(a,b){return a.x1<=b.x2&&a.x2>=b.x1&&a.y1<=b.y2&&a.y2>=b.y1}
 function drawSelBox(x,r){
  x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([18,12]);
  x.strokeRect(r.x1,r.y1,r.x2-r.x1,r.y2-r.y1);x.setLineDash([]);x.fillStyle="#f97316";
- for(const [hx,hy] of [[r.x1,r.y1],[r.x2,r.y1],[r.x1,r.y2],[r.x2,r.y2]]){x.beginPath();x.arc(hx,hy,21,0,7);x.fill();x.lineWidth=6;x.strokeStyle="#fff";x.stroke()}
+ for(const [hx,hy] of [[r.x1,r.y1],[r.x2,r.y1],[r.x1,r.y2],[r.x2,r.y2]]){x.beginPath();x.arc(hx,hy,31,0,7);x.fill();x.lineWidth=6;x.strokeStyle="#fff";x.stroke()}
  x.restore();
 }
 function redrawInk(name){
  const c=sheets[name].ink;c.width=W;c.height=sheetH(name);const x=c.getContext("2d");
  x.clearRect(0,0,W,c.height);
  for(const s of sheetStrokes(name))drawStroke(x,s);
- if(tempRect&&tempRect.sheet===name)drawSelBox(x,tempRect);
+ if(tempRect&&tempRect.sheet===name){if(tempRect.pts&&tempRect.pts.length>1){x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([16,11]);x.beginPath();x.moveTo(tempRect.pts[0][0],tempRect.pts[0][1]);for(const q of tempRect.pts.slice(1))x.lineTo(q[0],q[1]);x.closePath();x.stroke();x.restore()}else drawSelBox(x,tempRect)}
  else if(selection&&selection.sheet===name)drawSelBox(x,selection.rect);
 }
 function clearSelection(redraw=true){const sh=selection&&selection.sheet;selection=null;moveArmed=false;if(redraw&&sh&&cur)redrawInk(sh);updateSelBar()}
 function setSelection(sheet,list){
- if(!list.length){clearSelection();toast("Nada selecionado. Arraste a caixa em volta do rabisco.");return}
+ if(!list.length){clearSelection();toast("Nada selecionado. Circule o rabisco com o laço.");return}
  selection={sheet,strokes:list,rect:unionRect(list)};moveArmed=false;redrawInk(sheet);updateSelBar();
  toast(list.length+" rabisco(s) selecionado(s). Arraste para mover, bolinhas/pinça para tamanho, ou copie/apague.");
 }
@@ -904,7 +999,7 @@ function recolorSelection(){
  redrawInk(selection.sheet);scheduleSave();toast("Cor da seleção trocada ✓");
 }
 function hitHandle(pt,r){
- const tol=75,corners=[[[r.x1,r.y1],[r.x2,r.y2]],[[r.x2,r.y1],[r.x1,r.y2]],[[r.x1,r.y2],[r.x2,r.y1]],[[r.x2,r.y2],[r.x1,r.y1]]];
+ const tol=115,corners=[[[r.x1,r.y1],[r.x2,r.y2]],[[r.x2,r.y1],[r.x1,r.y2]],[[r.x1,r.y2],[r.x2,r.y1]],[[r.x2,r.y2],[r.x1,r.y1]]];
  for(const [h,anchor] of corners)if(Math.hypot(pt[0]-h[0],pt[1]-h[1])<=tol)return{handle:h,anchor};
  return null;
 }
@@ -923,7 +1018,7 @@ function updateSelBar(){
   `<button class="selbtn" id="selPaste" data-ic="📌" aria-label="Colar" title="Colar" ${hasClip?"":"disabled"}>📌 Colar</button>`+
   `<button class="selbtn dangerb" id="selDelete" data-ic="🗑️" aria-label="Apagar seleção" title="Apagar seleção" ${has?"":"disabled"}>🗑️ Apagar</button>`+
   `<button class="selbtn" id="selCancel" data-ic="✖" aria-label="Cancelar seleção" title="Cancelar seleção" ${has?"":"disabled"}>✖ Cancelar</button>`;
- $("#selPick").onclick=()=>{tool="select";buildToolbar();toast("Arraste o dedo em volta do rabisco para selecionar.")};
+ $("#selPick").onclick=()=>{tool="select";buildToolbar();toast("Circule o rabisco com o laço para selecionar.")};
  $("#selCopy").onclick=copySelection;
  $("#selMove").onclick=()=>{moveArmed=true;tool="select";buildToolbar();toast("Agora arraste dentro da caixa laranja para mover.")};
  $("#selSmaller").onclick=()=>resizeSelectionBy(0.8);
@@ -937,9 +1032,9 @@ function updateSelBar(){
 function persistTabs(){try{localStorage.setItem("jardel-notes-tabs",JSON.stringify(tabs))}catch(e){}}
 function snapshotTab(){if(activeTab>=0&&tabs[activeTab]&&cur){const vp=$("#viewport");tabs[activeTab]={pageId:cur.id,zoom,scrollTop:vp?vp.scrollTop:0,scrollLeft:vp?vp.scrollLeft:0,tool,color,size};persistTabs()}}
 function renderTabs(){const bar=$("#tabBar");if(!bar)return;if(pages.length){const before=tabs.length;tabs=tabs.filter(t=>pages.some(x=>x.id===t.pageId));if(tabs.length!==before){activeTab=Math.min(activeTab,tabs.length-1);persistTabs()}}bar.innerHTML="";
- tabs.forEach((t,i)=>{const pg=pages.find(x=>x.id===t.pageId);const b=document.createElement("button");b.className="tabbtn"+(i===activeTab?" active":"");b.textContent=(i+1)+". "+(pg?pageDisplayTitle(pg):"Página");b.title=b.textContent;b.onclick=()=>switchTab(i);bar.appendChild(b);
+ tabs.forEach((t,i)=>{const pg=pages.find(x=>x.id===t.pageId);const b=document.createElement("button");b.className="tabbtn"+(i===activeTab?" active":"");const sibs=pg?pages.filter(x=>x.nb===pg.nb).sort((a,b)=>(a.created-b.created)||String(a.title).localeCompare(String(b.title))):[];const pos=pg?sibs.findIndex(x=>x.id===pg.id)+1:0;b.textContent="Aba "+(i+1)+" · Pág. "+pos+"/"+sibs.length+" — "+(pg?pageDisplayTitle(pg):"Página");b.title=b.textContent;b.onclick=()=>switchTab(i);bar.appendChild(b);
   const x=document.createElement("button");x.className="tabclose";x.textContent="×";x.title="Fechar aba";x.onclick=ev=>{ev.stopPropagation();closeTab(i)};bar.appendChild(x)});
- const n=document.createElement("button");n.className="newtab";n.id="btnNewTab";n.textContent="＋ Nova aba";n.onclick=newTab;bar.appendChild(n)}
+ const n=document.createElement("button");n.className="newtab";n.id="btnNewTab";n.textContent="＋ Nova aba";n.onclick=newTab;bar.appendChild(n);const act=bar.querySelector(".tabbtn.active");if(act)act.scrollIntoView({block:"nearest",inline:"center"})}
 async function switchTab(i){if(i===activeTab||!tabs[i])return;await saveNow(true);snapshotTab();activeTab=i;const t=tabs[i];zoom=t.zoom||1;tool=t.tool||tool;color=t.color||color;size=t.size||size;await openPage(t.pageId,true,true);const vp=$("#viewport");vp.scrollTop=t.scrollTop||0;vp.scrollLeft=t.scrollLeft||0;renderTabs();toast("Aba "+(i+1)+" — mesmo conteúdo, sem perder rabisco")}
 async function newTab(){if(!cur)return;await saveNow(true);snapshotTab();tabs.push({pageId:cur.id,zoom,scrollTop:$("#viewport").scrollTop,scrollLeft:$("#viewport").scrollLeft,tool,color,size});activeTab=tabs.length-1;persistTabs();renderTabs();toast("Nova aba aberta com o mesmo conteúdo ✓")}
 async function closeTab(i){if(tabs.length<=1){toast("Esta é a única aba");return}await saveNow(true);tabs.splice(i,1);if(activeTab>=tabs.length)activeTab=tabs.length-1;else if(i<activeTab)activeTab--;persistTabs();const t=tabs[activeTab];zoom=t.zoom||1;await openPage(t.pageId,true,true);renderTabs()}
@@ -1071,7 +1166,8 @@ function setFullMode(on){
 function toggleRail(){
  const ed=$("#editor");ed.classList.toggle("controls-on");syncRail();
 }
-function closeEditor(){snapshotTab();saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
+function fitZoom(announce=true){zoom=1;applyZoom();const vp=$("#viewport");if(vp){vp.scrollTop=0;vp.scrollLeft=0}queueSideScroll();if(announce)toast("🔎 Zoom ajustado à tela (100%)")}
+function closeEditor(){if(readingMode)setReading(false);if(fullMode)setFullMode(false);snapshotTab();saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
 $("#btnBack").onclick=closeEditor;
 $("#btnFull").onclick=()=>setFullMode(true);
 $("#sideHandle").onclick=toggleRail;
@@ -1083,8 +1179,8 @@ document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.d
  if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
  if(tool==="eraser")toast("🧽 Borracha pronta.");});
 $("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
-$("#railZoom").onclick=()=>{zoom=zoom>=3.9?1:Math.min(4,zoom*1.3);applyZoom();toast("Zoom "+Math.round(zoom*100)+"%"+(zoom>1?" — use ✋ Mover para arrastar.":""))};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullMode&&cur)setFullMode(false)});
+$("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoom=Math.min(4,zoom*1.3);applyZoom();toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — use ✋ Mover para arrastar. Toque de novo até ajustar à tela.":""))};
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!cur)return;if(readingMode)setReading(false);else if(fullMode)setFullMode(false)});
 $("#btnPrevPage").onclick=()=>goPage(-1);
 $("#btnNextPage").onclick=()=>goPage(1);
 $("#btnScrollUp").onclick=()=>scrollPage(-1);
@@ -1221,9 +1317,14 @@ function isScribbleErase(st){
  return reversals>=5&&pathLength(st.pts)>w*2.4;
 }
 function finishDrawing(st,name){
+ if(st.t==="eraser"){
+  const arr=sheetStrokes(name),bb=strokeBBox(st);
+  const tapes=arr.filter(x=>x!==st&&x.t==="tape"&&rectsHit(strokeBBox(x),bb));
+  if(tapes.length){for(const t of tapes)arr.splice(arr.indexOf(t),1);redrawInk(name);scheduleSave();toast("🩹 Fita apagada ✓");return}
+ }
  if(isScribbleErase(st)){
   const arr=sheetStrokes(name),bb=strokeBBox(st);
-  const victims=arr.filter(x=>x!==st&&x.t!=="tape"&&rectsHit(strokeBBox(x),bb));
+  const victims=arr.filter(x=>x!==st&&rectsHit(strokeBBox(x),bb));
   arr.splice(arr.indexOf(st),1);
   if(victims.length){for(const v of victims)arr.splice(arr.indexOf(v),1);redrawInk(name);scheduleSave();toast("🧹 Riscou e apagou "+victims.length+" rabisco(s). Desfazer volta atrás.");return}
   redrawInk(name);toast("Risco de apagar: passe o zigue-zague por cima do que quer apagar.");return;
@@ -1283,7 +1384,7 @@ for(const name of ["main","scratch"]){
     pushUndo();selDrag={mode:"move",last:p,moved:false};
    }else{
     selection=null;moveArmed=false;updateSelBar();
-    selDrag={mode:"box",start:p};tempRect={sheet:name,x1:p[0],y1:p[1],x2:p[0],y2:p[1]};redrawInk(name);
+    selDrag={mode:"box",start:p,pts:[p]};tempRect={sheet:name,x1:p[0],y1:p[1],x2:p[0],y2:p[1],pts:[p]};redrawInk(name);
    }
    return;
   }
@@ -1291,6 +1392,10 @@ for(const name of ["main","scratch"]){
    const text=await askText("Escrever texto","Digite e toque em Colocar. Ele entra onde você tocou.","","Colocar");
    if(text){pushUndo();sheetStrokes(name).push({t:"text",c:color,size:26+size*5,pts:[p],text});redrawInk(name);scheduleSave()}
    return;
+  }
+  if(tool==="eraser"){
+   const tapeHit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
+   if(tapeHit){pushUndo();const arr=sheetStrokes(name);arr.splice(arr.indexOf(tapeHit),1);redrawInk(name);scheduleSave();toast("🩹 Fita apagada ✓ Desfazer volta atrás.");return}
   }
   pushUndo();
   const w=tool==="eraser"?ERASER_SIZES[eraserIdx][0]:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
@@ -1325,7 +1430,10 @@ for(const name of ["main","scratch"]){
   if(selDrag){
    const p=pos(e,canvas);
    if(selDrag.mode==="box"){
-    tempRect={sheet:name,x1:Math.min(selDrag.start[0],p[0]),y1:Math.min(selDrag.start[1],p[1]),x2:Math.max(selDrag.start[0],p[0]),y2:Math.max(selDrag.start[1],p[1])};
+    if(!selDrag.pts)selDrag.pts=[selDrag.start];
+    const lp=selDrag.pts[selDrag.pts.length-1];if(Math.hypot(p[0]-lp[0],p[1]-lp[1])>=8)selDrag.pts.push(p);
+    const xs=selDrag.pts.map(q=>q[0]),ys=selDrag.pts.map(q=>q[1]);
+    tempRect={sheet:name,x1:Math.min(...xs),y1:Math.min(...ys),x2:Math.max(...xs),y2:Math.max(...ys),pts:selDrag.pts.slice()};
     redrawInk(name);
    }else if(selDrag.mode==="resize"&&selection){
     const f=Math.hypot(p[0]-selDrag.anchor[0],p[1]-selDrag.anchor[1])/selDrag.startDist;
@@ -1359,8 +1467,12 @@ for(const name of ["main","scratch"]){
   if(selDrag&&pointers.size===0){
    if(selDrag.mode==="box"){
     const r=tempRect;tempRect=null;
-    if(r&&(r.x2-r.x1>18||r.y2-r.y1>18))setSelection(name,sheetStrokes(name).filter(st=>rectsHit(strokeBBox(st),r)));
-    else{redrawInk(name);updateSelBar();toast("Arraste em volta do rabisco para selecionar.")}
+    if(r&&(r.x2-r.x1>18||r.y2-r.y1>18)){
+     const poly=r.pts&&r.pts.length>7?r.pts:null;
+     const inside=(pt)=>{if(!poly)return pt[0]>=r.x1&&pt[0]<=r.x2&&pt[1]>=r.y1&&pt[1]<=r.y2;let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/((yj-yi)||1)+xi))c=!c}return c};
+     setSelection(name,sheetStrokes(name).filter(st=>{const b=strokeBBox(st);const cx=(b.x1+b.x2)/2,cy=(b.y1+b.y2)/2;return inside([cx,cy])||(st.pts||[]).some(inside)||(!poly&&rectsHit(b,r))}));
+    }
+    else{redrawInk(name);updateSelBar();toast("Circule o rabisco com o laço para selecionar.")}
    }else{
     if(selDrag.moved){scheduleSave();toast(selDrag.mode==="resize"?"Tamanho ajustado ✓":"Movido ✓")}else undoStack.pop();
     moveArmed=false;updateSelBar();
@@ -1372,7 +1484,7 @@ for(const name of ["main","scratch"]){
  canvas.addEventListener("pointerup",end);
  canvas.addEventListener("pointercancel",end);
 }
-function applyZoom(){$("#zoomWrap").style.width=(zoom*100)+"%";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
+function applyZoom(){zoom=Math.max(1,Math.min(4,zoom||1));$("#zoomWrap").style.width=(zoom*100)+"%";$("#zoomWrap").style.maxWidth=zoom===1?"100%":"none";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
 function pushUndo(){
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
  if(undoStack.length>60)undoStack.shift();redoStack=[];
@@ -1398,6 +1510,7 @@ function buildToolbar(){
   <button class="tool ${cur&&cur.scratchOn?"sel":""}" id="tbScratch" aria-label="Rascunho" title="Rascunho"><span class="ic">🧮</span>Rascunho</button>
   <button class="tool" id="tbZoomOut" aria-label="Diminuir zoom" title="Diminuir zoom"><span class="ic">➖</span>Zoom</button>
   <button class="tool" id="tbZoomIn" aria-label="Aumentar zoom" title="Aumentar zoom"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
+  <button class="tool" id="tbFit" aria-label="Ajustar zoom à tela" title="Ajustar à tela"><span class="ic">⛶</span>Ajustar</button>
   <button class="tool" id="tbMore" aria-label="Mais opções" title="Mais opções"><span class="ic">☰</span>Mais</button>`;
  const beautifyBtn=`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}" aria-label="Ajeitar desenho" title="Ajeitar desenho"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button><span class="tsep"></span>`;
  if(tool==="eraser"){
@@ -1419,7 +1532,7 @@ function buildToolbar(){
    +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
  }
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
-  if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
+  if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
   if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
@@ -1440,7 +1553,8 @@ function buildToolbar(){
  $("#tbScratch").onclick=()=>{cur.scratchOn=!cur.scratchOn;$("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);buildToolbar();scheduleSave();
   if(cur.scratchOn)setTimeout(()=>$("#scratchBlock").scrollIntoView({behavior:"smooth"}),80)};
  $("#tbZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.3);applyZoom();if(zoom>1)toast("Zoom "+Math.round(zoom*100)+"%. Use ✋ Mover imagem e arraste com o dedo, sem riscar.")};
- $("#tbZoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.3);applyZoom()};
+ $("#tbZoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.3);applyZoom();if(zoom===1)fitZoom(false)};
+ $("#tbFit").onclick=()=>fitZoom(true);
  $("#tbMore").onclick=moreMenu;
 }
 function moreMenu(){
@@ -1550,10 +1664,11 @@ function sheetMenu(){
 }
 function setReading(on){
  readingMode=!!on;laserMode=false;
+ if(readingMode&&fullMode){fullMode=false;applyFullMode(false)}
  $("#editor").classList.toggle("reading",readingMode);
  $("#laserBtn").classList.remove("laserOn");$("#laserDot").style.display="none";
  if(readingMode){try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
-  toast("📖 Leitura/apresentação: role ou troque de página. Toque em 🔴 Laser para apontar.")}
+  toast("📖 Leitura/apresentação: role ou troque de página. 🔴 Laser aponta; Sair (vermelho) volta.")}
  else{try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}}
  queueSideScroll();
 }
@@ -1641,7 +1756,7 @@ function flashMenu(){
  const fl=$("#flList");if(fl)fl.onclick=()=>{
   modal(`<h3>Seus flashcards</h3>`+loadCards().map(c=>`<div class="menuitem" style="cursor:default"><span>🃏 ${esc(c.q)}<small>${esc(c.a)}${c.source?" · "+esc(c.source):""}</small></span><button class="btn danger small" data-delcard="${c.id}" style="margin-left:auto">Apagar</button></div>`).join("")
    +`<button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
-  document.querySelectorAll("[data-delcard]").forEach(b=>b.onclick=()=>{saveCards(loadCards().filter(c=>c.id!==b.dataset.delcard));flashMenu()});
+  document.querySelectorAll("[data-delcard]").forEach(b=>b.onclick=async()=>{const card=loadCards().find(c=>c.id===b.dataset.delcard);if(!await askConfirm("Excluir flashcard?","Excluir <b>"+esc(card?card.q:"este cartão")+"</b>? Não volta depois.","Sim, excluir")){flashMenu();return}saveCards(loadCards().filter(c=>c.id!==b.dataset.delcard));toast("🃏 Flashcard excluído");flashMenu()});
  };
 }
 function studyCards(){
@@ -1823,7 +1938,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣1️⃣ <b>Pastas/subpastas:</b> crie em ➕ Nova pasta (ex.: Faculdade/Anatomia) e segure um caderno para mover. <b>Folhas:</b> pautada, quadriculada, pontilhada e Cornell. <b>🩹 Fita revelar</b> cobre a resposta; toque para revelar. <b>Riscar em zigue-zague</b> por cima apaga sem trocar de ferramenta.</p>
  <p>1️⃣2️⃣ <b>🃏 Flashcards</b> e <b>🍅 Pomodoro</b> ficam na tela inicial. Na página, <b>Mais → 🎙️ Áudio da aula</b> grava enquanto você anota e ouve no momento do rabisco; <b>Mais → 📖 Leitura/apresentação</b> esconde as ferramentas e libera o <b>laser</b>.</p>
  <p>1️⃣3️⃣ <b>Tela de rabisco máxima:</b> as barras de cima e de baixo agora são <b>fininhas e translúcidas</b> sobre o documento. Toque na <b>alcinha ⌃/⌄</b> no meio da borda para esconder/mostrar cada barra. Todas as ferramentas ficam na <b>lateral esquerda</b>, em ícones pequenos translúcidos: <b>role a lateral para baixo</b> para ver canetas, cores e o resto. Toque na alcinha da lateral para esconder/mostrar.</p>
- <p>1️⃣4️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣4️⃣ <b>Correções v17:</b> segure uma <b>pasta</b> para renomear/apagar (cadernos ficam); <b>laço</b> circula o rabisco; <b>borracha</b> apaga a fita; <b>Ajustar</b> encaixa o zoom na tela; arraste a <b>divisão do rascunho</b> para mudar a altura; no modo leitura, <b>Sair</b> vermelho sempre volta.</p>
+ <p>1️⃣5️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -1874,6 +1990,23 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  sync();
 })();
 
+/* v17: divisão do rascunho arrastável */
+(function(){
+ const div=$("#scratchDivider"),block=$("#scratchBlock");if(!div||!block)return;
+ const saved=parseInt(localStorage.getItem("jardel-notes-scratch-h")||"",10);
+ if(saved>=240&&saved<=1400)document.documentElement.style.setProperty("--scratchH",saved+"px");
+ let drag=null;
+ div.addEventListener("pointerdown",e=>{e.preventDefault();div.setPointerCapture(e.pointerId);drag={y:e.clientY,h:$("#sheetScratch").getBoundingClientRect().height}});
+ div.addEventListener("pointermove",e=>{if(!drag)return;const h=Math.max(240,Math.min(1400,Math.round(drag.h+(e.clientY-drag.y))));document.documentElement.style.setProperty("--scratchH",h+"px");queueSideScroll()});
+ const end=()=>{if(!drag)return;drag=null;const h=Math.round($("#sheetScratch").getBoundingClientRect().height);try{localStorage.setItem("jardel-notes-scratch-h",String(h))}catch(e){}toast("🧮 Altura do rascunho ajustada")};
+ div.addEventListener("pointerup",end);div.addEventListener("pointercancel",end);
+})();
+/* v17: sair da tela cheia do sistema sincroniza leitura/tela grande */
+document.addEventListener("fullscreenchange",()=>{
+ if(document.fullscreenElement)return;
+ if(readingMode){readingMode=false;laserMode=false;$("#editor").classList.remove("reading");$("#laserBtn").classList.remove("laserOn");$("#laserDot").style.display="none";queueSideScroll()}
+ else if(fullMode&&cur){fullMode=false;applyFullMode(false)}
+});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 loadAll().catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
 
