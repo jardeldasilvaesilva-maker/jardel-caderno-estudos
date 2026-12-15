@@ -74,6 +74,10 @@ h2.sec{font-size:20px;margin:20px 0 10px}
 .tsep{flex:0 0 auto;width:2px;height:44px;background:var(--line);border-radius:2px}
 .sizebtn{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:14px;min-width:52px;min-height:52px;font-weight:900;font-size:16px}
 .sizebtn.sel{border-color:var(--orange);background:#fff7ed}
+.selbtn{flex:1 0 auto;border:2px solid var(--teal2);background:#e7efec;color:var(--teal);border-radius:16px;min-width:104px;min-height:58px;padding:8px 10px;font-size:16px;font-weight:900}
+.selbtn:disabled{opacity:.38}
+.selbtn.armed{background:var(--orange);border-color:var(--orange);color:#fff}
+.selbtn.dangerb{background:#fee2e2;border-color:#dc2626;color:#b91c1c}
 input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex:0 0 auto}
 /* ---------- MODAL / TOAST ---------- */
 #modalBack{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
@@ -104,7 +108,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v1</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v3 — selecionar, copiar, mover e redimensionar rabisco</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -137,6 +141,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
   </div>
   <div class="toolbar">
     <div class="trow" id="toolRow"></div>
+    <div class="trow hidden" id="selRow"></div>
     <div class="trow" id="colorRow"></div>
   </div>
 </div>
@@ -155,6 +160,8 @@ const NB_COLORS=["#0b4f47","#b45309","#1d4ed8","#be185d","#6d28d9","#047857","#b
 let notebooks=[],pages=[],curNb=null,cur=null;
 let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
 let undoStack=[],redoStack=[];
+let selection=null,tempRect=null,moveArmed=false;
+let clipSel=null;try{clipSel=JSON.parse(localStorage.getItem("jardel-notes-clipboard")||"null")}catch(e){}
 const imgCache={};
 
 /* ---------------- IndexedDB ---------------- */
@@ -315,14 +322,116 @@ function drawStroke(x,s){
   x.lineTo(p[p.length-1][0],p[p.length-1][1])}
  x.stroke();x.restore();
 }
+function strokeBBox(s){
+ if(s.t==="text"){const fs=s.size||44;return{x1:s.pts[0][0],y1:s.pts[0][1]-fs,x2:s.pts[0][0]+Math.max(60,(s.text||"").length*fs*0.55),y2:s.pts[0][1]+10}}
+ let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pad=Math.max(14,(s.w||5)*2);
+ for(const pt of s.pts){x1=Math.min(x1,pt[0]);y1=Math.min(y1,pt[1]);x2=Math.max(x2,pt[0]);y2=Math.max(y2,pt[1])}
+ return{x1:x1-pad,y1:y1-pad,x2:x2+pad,y2:y2+pad};
+}
+function unionRect(list){let r=null;for(const s of list){const b=strokeBBox(s);
+ r=r?{x1:Math.min(r.x1,b.x1),y1:Math.min(r.y1,b.y1),x2:Math.max(r.x2,b.x2),y2:Math.max(r.y2,b.y2)}:{...b}}return r}
+function rectsHit(a,b){return a.x1<=b.x2&&a.x2>=b.x1&&a.y1<=b.y2&&a.y2>=b.y1}
+function drawSelBox(x,r){
+ x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([18,12]);
+ x.strokeRect(r.x1,r.y1,r.x2-r.x1,r.y2-r.y1);x.setLineDash([]);x.fillStyle="#f97316";
+ for(const [hx,hy] of [[r.x1,r.y1],[r.x2,r.y1],[r.x1,r.y2],[r.x2,r.y2]]){x.beginPath();x.arc(hx,hy,21,0,7);x.fill();x.lineWidth=6;x.strokeStyle="#fff";x.stroke()}
+ x.restore();
+}
 function redrawInk(name){
  const c=sheets[name].ink;c.width=W;c.height=sheetH(name);const x=c.getContext("2d");
  x.clearRect(0,0,W,c.height);
  for(const s of sheetStrokes(name))drawStroke(x,s);
+ if(tempRect&&tempRect.sheet===name)drawSelBox(x,tempRect);
+ else if(selection&&selection.sheet===name)drawSelBox(x,selection.rect);
+}
+function clearSelection(redraw=true){const sh=selection&&selection.sheet;selection=null;moveArmed=false;if(redraw&&sh&&cur)redrawInk(sh);updateSelBar()}
+function setSelection(sheet,list){
+ if(!list.length){clearSelection();toast("Nada selecionado. Arraste a caixa em volta do rabisco.");return}
+ selection={sheet,strokes:list,rect:unionRect(list)};moveArmed=false;redrawInk(sheet);updateSelBar();
+ toast(list.length+" rabisco(s) selecionado(s). Arraste para mover, bolinhas/pinça para tamanho, ou copie/apague.");
+}
+function saveClip(){
+ if(!selection)return;const r=selection.rect;
+ clipSel={w:r.x2-r.x1,h:r.y2-r.y1,strokes:JSON.parse(JSON.stringify(selection.strokes))};
+ for(const st of clipSel.strokes)st.pts=st.pts.map(pt=>[pt[0]-r.x1,pt[1]-r.y1]);
+ try{localStorage.setItem("jardel-notes-clipboard",JSON.stringify(clipSel))}catch(e){}
+}
+function copySelection(){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ saveClip();pushUndo();
+ const copies=JSON.parse(JSON.stringify(selection.strokes));
+ for(const st of copies)st.pts=st.pts.map(pt=>[pt[0]+40,pt[1]+40]);
+ sheetStrokes(selection.sheet).push(...copies);
+ const sh=selection.sheet;selection={sheet:sh,strokes:copies,rect:unionRect(copies)};
+ redrawInk(sh);updateSelBar();scheduleSave();toast("Copiado ✓ Arraste a cópia para onde quiser. Também dá para colar em outra página.");
+}
+function pasteSelection(){
+ if(!clipSel||!clipSel.strokes||!clipSel.strokes.length){toast("Nada copiado ainda. Selecione um rabisco e toque em Copiar.");return}
+ const sheet=activeSheet||"main";pushUndo();
+ const pasted=JSON.parse(JSON.stringify(clipSel.strokes));
+ for(const st of pasted)st.pts=st.pts.map(pt=>[pt[0]+70,pt[1]+70]);
+ sheetStrokes(sheet).push(...pasted);
+ selection={sheet,strokes:pasted,rect:unionRect(pasted)};tool="select";
+ redrawInk(sheet);buildToolbar();scheduleSave();toast("Colado ✓ Arraste para o lugar certo.");
+}
+function deleteSelection(){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ pushUndo();const sh=selection.sheet,arr=sheetStrokes(sh);
+ for(const st of selection.strokes){const i=arr.indexOf(st);if(i>=0)arr.splice(i,1)}
+ selection=null;moveArmed=false;redrawInk(sh);updateSelBar();scheduleSave();toast("Seleção apagada ✓");
+}
+function scaleSelectionFrom(orig,anchor,f){
+ f=Math.max(0.15,Math.min(5,f));
+ selection.strokes.forEach((st,i)=>{const o=orig[i];if(!o)return;
+  st.pts=o.pts.map(pt=>[anchor[0]+(pt[0]-anchor[0])*f,anchor[1]+(pt[1]-anchor[1])*f]);
+  if(o.w)st.w=Math.max(1,Math.min(90,o.w*f));
+  if(o.size)st.size=Math.max(12,Math.min(220,o.size*f));});
+ selection.rect=unionRect(selection.strokes);redrawInk(selection.sheet);
+}
+function resizeSelectionBy(f){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ pushUndo();const r=selection.rect;
+ scaleSelectionFrom(JSON.parse(JSON.stringify(selection.strokes)),[(r.x1+r.x2)/2,(r.y1+r.y2)/2],f);
+ scheduleSave();toast("Tamanho ajustado ✓ Também dá para arrastar as bolinhas laranjas ou fazer pinça dentro da caixa.");
+}
+function recolorSelection(){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ pushUndo();for(const st of selection.strokes)if(st.t!=="eraser")st.c=color;
+ redrawInk(selection.sheet);scheduleSave();toast("Cor da seleção trocada ✓");
+}
+function hitHandle(pt,r){
+ const tol=75,corners=[[[r.x1,r.y1],[r.x2,r.y2]],[[r.x2,r.y1],[r.x1,r.y2]],[[r.x1,r.y2],[r.x2,r.y1]],[[r.x2,r.y2],[r.x1,r.y1]]];
+ for(const [h,anchor] of corners)if(Math.hypot(pt[0]-h[0],pt[1]-h[1])<=tol)return{handle:h,anchor};
+ return null;
+}
+function updateSelBar(){
+ const bar=$("#selRow");if(!bar)return;
+ const show=tool==="select"||!!selection;
+ bar.classList.toggle("hidden",!show);if(!show)return;
+ const has=!!selection,hasClip=!!(clipSel&&clipSel.strokes&&clipSel.strokes.length);
+ bar.innerHTML=
+  `<button class="selbtn ${tool==="select"?"armed":""}" id="selPick">⬚ Selecionar</button>`+
+  `<button class="selbtn" id="selCopy" ${has?"":"disabled"}>📋 Copiar</button>`+
+  `<button class="selbtn ${moveArmed?"armed":""}" id="selMove" ${has?"":"disabled"}>✋ Mover</button>`+
+  `<button class="selbtn" id="selSmaller" ${has?"":"disabled"}>➖ Diminuir</button>`+
+  `<button class="selbtn" id="selBigger" ${has?"":"disabled"}>➕ Aumentar</button>`+
+  `<button class="selbtn" id="selColor" ${has?"":"disabled"}>🎨 Cor</button>`+
+  `<button class="selbtn" id="selPaste" ${hasClip?"":"disabled"}>📌 Colar</button>`+
+  `<button class="selbtn dangerb" id="selDelete" ${has?"":"disabled"}>🗑️ Apagar</button>`+
+  `<button class="selbtn" id="selCancel" ${has?"":"disabled"}>✖ Cancelar</button>`;
+ $("#selPick").onclick=()=>{tool="select";buildToolbar();toast("Arraste o dedo em volta do rabisco para selecionar.")};
+ $("#selCopy").onclick=copySelection;
+ $("#selMove").onclick=()=>{moveArmed=true;tool="select";buildToolbar();toast("Agora arraste dentro da caixa laranja para mover.")};
+ $("#selSmaller").onclick=()=>resizeSelectionBy(0.8);
+ $("#selBigger").onclick=()=>resizeSelectionBy(1.25);
+ $("#selColor").onclick=recolorSelection;
+ $("#selPaste").onclick=pasteSelection;
+ $("#selDelete").onclick=deleteSelection;
+ $("#selCancel").onclick=()=>clearSelection();
 }
 async function openPage(id){
  cur=pages.find(p=>p.id===id);if(!cur)return;
- undoStack=[];redoStack=[];zoom=1;applyZoom();activeSheet="main";
+ undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;zoom=1;applyZoom();activeSheet="main";
  $("#edTitle").textContent=cur.title;$("#saveState").textContent="Salvo ✓";
  $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
  $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");
@@ -354,12 +463,25 @@ function pos(e,canvas){const r=canvas.getBoundingClientRect();
  return [ (e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*canvas.height ]}
 for(const name of ["main","scratch"]){
  const canvas=sheets[name].ink;const pointers=new Map();
- let drawing=null,pinch=null,panning=null;
+ let drawing=null,pinch=null,panning=null,selDrag=null,selPinch=null;
  canvas.addEventListener("pointerdown",async e=>{
   e.preventDefault();canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   activeSheet=name;markActive();
   if(pointers.size===2){
+   const _pts=[...pointers.values()];
+   const _c=pos({clientX:(_pts[0].x+_pts[1].x)/2,clientY:(_pts[0].y+_pts[1].y)/2},canvas);
+   const _r=selection&&selection.rect;
+   if(tool==="select"&&selection&&selection.sheet===name&&_c[0]>=_r.x1-90&&_c[0]<=_r.x2+90&&_c[1]>=_r.y1-90&&_c[1]<=_r.y2+90){
+    if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null}
+    const undoPushed=!(selDrag&&(selDrag.mode==="move"||selDrag.mode==="resize"));
+    if(undoPushed)pushUndo();
+    selPinch={d:Math.hypot(_pts[0].x-_pts[1].x,_pts[0].y-_pts[1].y),
+      orig:JSON.parse(JSON.stringify(selection.strokes)),
+      anchor:[(_r.x1+_r.x2)/2,(_r.y1+_r.y2)/2],moved:false,undoPushed};
+    selDrag=null;tempRect=null;pinch=null;redrawInk(name);return;
+   }
+   if(selDrag){if(selDrag.mode==="move"||selDrag.mode==="resize")restoreState(undoStack.pop());selDrag=null;tempRect=null;redrawInk(name)}
    if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null;redrawInk(name)}
    const pts=[...pointers.values()];
    pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom,cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2,
@@ -368,6 +490,20 @@ for(const name of ["main","scratch"]){
   }
   if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};return}
   const p=pos(e,canvas);
+  if(tool==="select"){
+   const hh=selection&&selection.sheet===name?hitHandle(p,selection.rect):null;
+   if(hh){
+    pushUndo();
+    selDrag={mode:"resize",anchor:hh.anchor,orig:JSON.parse(JSON.stringify(selection.strokes)),
+      startDist:Math.max(1,Math.hypot(p[0]-hh.anchor[0],p[1]-hh.anchor[1])),moved:false};
+   }else if(selection&&selection.sheet===name&&p[0]>=selection.rect.x1&&p[0]<=selection.rect.x2&&p[1]>=selection.rect.y1&&p[1]<=selection.rect.y2){
+    pushUndo();selDrag={mode:"move",last:p,moved:false};
+   }else{
+    selection=null;moveArmed=false;updateSelBar();
+    selDrag={mode:"box",start:p};tempRect={sheet:name,x1:p[0],y1:p[1],x2:p[0],y2:p[1]};redrawInk(name);
+   }
+   return;
+  }
   if(tool==="text"){
    const text=await askText("Escrever texto","Digite e toque em Colocar. Ele entra onde você tocou.","","Colocar");
    if(text){pushUndo();sheetStrokes(name).push({t:"text",c:color,size:26+size*5,pts:[p],text});redrawInk(name);scheduleSave()}
@@ -381,6 +517,14 @@ for(const name of ["main","scratch"]){
  canvas.addEventListener("pointermove",e=>{
   if(!pointers.has(e.pointerId))return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(selPinch&&pointers.size===2&&selection){
+   const pts=[...pointers.values()];
+   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   const f=d/Math.max(1,selPinch.d);
+   if(Math.abs(f-1)>0.01)selPinch.moved=true;
+   scaleSelectionFrom(selPinch.orig,selPinch.anchor,f);
+   return;
+  }
   if(pinch&&pointers.size===2){
    const pts=[...pointers.values()];
    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
@@ -392,6 +536,24 @@ for(const name of ["main","scratch"]){
    return;
   }
   if(panning){$("#viewport").scrollLeft=panning.sl-(e.clientX-panning.x);$("#viewport").scrollTop=panning.st-(e.clientY-panning.y);return}
+  if(selDrag){
+   const p=pos(e,canvas);
+   if(selDrag.mode==="box"){
+    tempRect={sheet:name,x1:Math.min(selDrag.start[0],p[0]),y1:Math.min(selDrag.start[1],p[1]),x2:Math.max(selDrag.start[0],p[0]),y2:Math.max(selDrag.start[1],p[1])};
+    redrawInk(name);
+   }else if(selDrag.mode==="resize"&&selection){
+    const f=Math.hypot(p[0]-selDrag.anchor[0],p[1]-selDrag.anchor[1])/selDrag.startDist;
+    if(Math.abs(f-1)>0.01)selDrag.moved=true;
+    scaleSelectionFrom(selDrag.orig,selDrag.anchor,f);
+   }else if(selection){
+    const dx=p[0]-selDrag.last[0],dy=p[1]-selDrag.last[1];selDrag.last=p;
+    if(dx||dy){selDrag.moved=true;
+     for(const st of selection.strokes)st.pts=st.pts.map(pt=>[pt[0]+dx,pt[1]+dy]);
+     selection.rect={x1:selection.rect.x1+dx,y1:selection.rect.y1+dy,x2:selection.rect.x2+dx,y2:selection.rect.y2+dy};
+     redrawInk(name)}
+   }
+   return;
+  }
   if(!drawing)return;
   const p=pos(e,canvas);
   if(drawing.line){drawing.pts=[drawing.pts[0],p]}
@@ -402,8 +564,23 @@ for(const name of ["main","scratch"]){
  });
  const end=e=>{
   pointers.delete(e.pointerId);
+  if(selPinch&&pointers.size<2){
+   if(selPinch.moved){scheduleSave();toast("Tamanho ajustado ✓")}else if(selPinch.undoPushed)undoStack.pop();
+   selPinch=null;updateSelBar();
+  }
   if(pointers.size<2)pinch=null;
   if(panning&&pointers.size===0)panning=null;
+  if(selDrag&&pointers.size===0){
+   if(selDrag.mode==="box"){
+    const r=tempRect;tempRect=null;
+    if(r&&(r.x2-r.x1>18||r.y2-r.y1>18))setSelection(name,sheetStrokes(name).filter(st=>rectsHit(strokeBBox(st),r)));
+    else{redrawInk(name);updateSelBar();toast("Arraste em volta do rabisco para selecionar.")}
+   }else{
+    if(selDrag.moved){scheduleSave();toast(selDrag.mode==="resize"?"Tamanho ajustado ✓":"Movido ✓")}else undoStack.pop();
+    moveArmed=false;updateSelBar();
+   }
+   selDrag=null;
+  }
   if(drawing&&pointers.size===0){drawing=null;scheduleSave()}
  };
  canvas.addEventListener("pointerup",end);
@@ -414,7 +591,7 @@ function pushUndo(){
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
  if(undoStack.length>60)undoStack.shift();redoStack=[];
 }
-function restoreState(json){const o=JSON.parse(json);cur.strokes=o.s;cur.scratch=o.r;redrawInk("main");redrawInk("scratch");scheduleSave()}
+function restoreState(json){const o=JSON.parse(json);cur.strokes=o.s;cur.scratch=o.r;selection=null;tempRect=null;moveArmed=false;updateSelBar();redrawInk("main");redrawInk("scratch");scheduleSave()}
 function doUndo(){if(!undoStack.length){toast("Nada para desfazer");return}
  redoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));restoreState(undoStack.pop())}
 function doRedo(){if(!redoStack.length){toast("Nada para refazer");return}
@@ -425,7 +602,7 @@ $("#btnClearScratch").onclick=async()=>{
   pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
 
 /* ---------------- Toolbar ---------------- */
-const TOOLS=[["pen","✏️","Caneta"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
+const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
  +`<span class="tsep"></span>
@@ -439,7 +616,8 @@ function buildToolbar(){
  $("#colorRow").innerHTML=COLORS.map(c=>`<button class="swatch ${color===c?"sel":""}" data-color="${c}" style="background:${c}" aria-label="cor"></button>`).join("")
  +`<input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
  +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
- document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar()});
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.")});
+ updateSelBar();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool==="eraser"||tool==="hand")tool="pen";buildToolbar()});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
  $("#customColor").oninput=e=>{color=e.target.value};
@@ -455,6 +633,7 @@ function moreMenu(){
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
  <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
+ <button class="menuitem" id="mPasteSel">📌 Colar rabisco copiado<small>cola nesta página o que você copiou</small></button>
  <button class="menuitem" id="mDup">📄 Duplicar página</button>
  <button class="menuitem" id="mMove">📚 Mover para outro caderno</button>
  <button class="menuitem" id="mClearMain">🧹 Limpar rabiscos da questão<small>mantém o print/folha</small></button>
@@ -463,6 +642,7 @@ function moreMenu(){
  $("#mShare").onclick=()=>{closeModal();sharePage()};
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
  $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
+ $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
  $("#mDup").onclick=async()=>{closeModal();const copy=JSON.parse(JSON.stringify(cur));
   copy.id=uid();copy.title=cur.title+" (cópia)";copy.created=Date.now();copy.updated=Date.now();
   pages.push(copy);await dbPut("pages",copy);toast("Página duplicada ✓");openPage(copy.id)};
@@ -554,7 +734,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga, <b>desfazer</b> volta atrás.</p>
  <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
  <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar. O botão <b>✋ Mover</b> arrasta a página.</p>
- <p>6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
+ <p>7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
