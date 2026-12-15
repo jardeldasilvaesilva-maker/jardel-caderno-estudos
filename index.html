@@ -116,7 +116,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v5 — borracha com tamanho e ajeitar desenho visível</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v6 — importar documento e anotar por cima</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -156,6 +156,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
 
 <input type="file" id="fileGallery" accept="image/*" class="hidden">
 <input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fileDoc" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="hidden">
 <div id="modalBack" class="hidden"><div id="modal"></div></div>
 <div id="toast" class="hidden"></div>
 
@@ -251,6 +252,7 @@ function newPageMenu(){
  modal(`<h3>Nova página</h3><p>Como você quer começar?</p>
  <button class="menuitem" id="npGallery">🖼️ Print da galeria<small>escolher a imagem da questão</small></button>
  <button class="menuitem" id="npCamera">📷 Tirar foto<small>fotografar a questão agora</small></button>
+ <button class="menuitem" id="npDoc">📄 Documento (PDF, Word, JPEG)<small>anotar por cima sem alterar o original</small></button>
  <button class="menuitem" id="npPaste">📋 Colar imagem<small>depois de copiar o print, toque aqui e cole</small></button>
  <button class="menuitem" id="npLines">📝 Folha pautada<small>para escrever e fazer contas</small></button>
  <button class="menuitem" id="npGrid">▦ Folha quadriculada<small>boa para matemática</small></button>
@@ -258,6 +260,7 @@ function newPageMenu(){
  <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
  $("#npGallery").onclick=()=>{closeModal();$("#fileGallery").click()};
  $("#npCamera").onclick=()=>{closeModal();$("#fileCamera").click()};
+ $("#npDoc").onclick=()=>{closeModal();$("#fileDoc").click()};
  $("#npPaste").onclick=async()=>{closeModal();
   try{const items=await navigator.clipboard.read();
    for(const it of items){const t=it.types.find(x=>x.startsWith("image/"));if(t){const blob=await it.getType(t);return createImagePage(blob)}}
@@ -276,7 +279,83 @@ document.addEventListener("paste",e=>{
  if(!item)return;e.preventDefault();createImagePage(item.getAsFile());
 });
 document.addEventListener("dragover",e=>e.preventDefault());
-document.addEventListener("drop",e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("image/"));if(f)createImagePage(f)});
+document.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)importDocument(f)});
+
+
+/* ---- Importar documento: anota por cima, original intacto ---- */
+async function createDocPage(imgData,title){
+ const im=await loadImg(imgData);const ratio=im?im.naturalHeight/im.naturalWidth:1.414;
+ const h=Math.max(620,Math.min(2400,Math.round(W*ratio)));
+ const pg={id:uid(),nb:curNb,title,bg:"imagem",img:imgData,w:W,h,strokes:[],scratch:[],scratchOn:true,created:Date.now(),updated:Date.now(),thumb:""};
+ pages.push(pg);await dbPut("pages",pg);return pg;
+}
+async function importPdf(f){
+ toast("Abrindo o PDF…");
+ const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs");
+ lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs";
+ const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
+ const total=Math.min(pdf.numPages,30);let first=null;
+ for(let n=1;n<=total;n++){
+  const page=await pdf.getPage(n);const vp=page.getViewport({scale:2});
+  const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+  await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  const pg=await createDocPage(c.toDataURL("image/jpeg",0.85),f.name.replace(/\.pdf$/i,"")+" — pág. "+n);
+  if(!first)first=pg;
+ }
+ if(pdf.numPages>30)toast("Importei as primeiras 30 páginas");
+ openPage(first.id);toast("PDF pronto: rabisque por cima, o original não muda");
+}
+async function unzipEntry(buf,name){
+ const dv=new DataView(buf),u8=new Uint8Array(buf);
+ let eocd=-1;for(let i=buf.byteLength-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw new Error("zip");
+ let off=dv.getUint32(eocd+16,true);const count=dv.getUint16(eocd+10,true);
+ for(let i=0;i<count;i++){
+  const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+  const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+  const fname=new TextDecoder().decode(u8.slice(off+46,off+46+nlen));
+  const lho=dv.getUint32(off+42,true);
+  if(fname===name){
+   const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+   const data=u8.slice(lho+30+lnlen+lelen,lho+30+lnlen+lelen+csize);
+   if(method===0)return data;
+   const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+   return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  off+=46+nlen+elen+clen;
+ }
+ throw new Error("sem "+name);
+}
+async function importDocx(f){
+ toast("Abrindo o Word…");
+ const xml=new TextDecoder().decode(await unzipEntry(await f.arrayBuffer(),"word/document.xml"));
+ const paras=[...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map(m=>
+  [...m[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map(t=>t[1]).join("")).filter(x=>x.trim());
+ if(!paras.length)throw new Error("vazio");
+ // quebra em linhas e páginas de texto
+ const lines=[];for(const para of paras){let cur="";for(const w of para.split(/\s+/)){
+   if((cur+" "+w).length>52){lines.push(cur);cur=w}else cur=cur?cur+" "+w:w}if(cur)lines.push(cur);lines.push("")}
+ let first=null;
+ for(let start=0;start<lines.length;start+=34){
+  const c=document.createElement("canvas");c.width=1240;c.height=1754;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,1240,1754);x.fillStyle="#111";x.font="34px Arial";
+  lines.slice(start,start+34).forEach((ln,i)=>x.fillText(ln,80,110+i*46));
+  const pg=await createDocPage(c.toDataURL("image/jpeg",0.88),f.name.replace(/\.docx$/i,"")+" — pág. "+(start/34+1));
+  if(!first)first=pg;
+ }
+ openPage(first.id);toast("Word pronto (texto): rabisque por cima, o original não muda");
+}
+async function importDocument(f){
+ const name=(f.name||"").toLowerCase();
+ try{
+  if(name.endsWith(".pdf")||f.type==="application/pdf")return await importPdf(f);
+  if(name.endsWith(".docx"))return await importDocx(f);
+  if(name.endsWith(".doc")){toast("Word antigo (.doc): salve como PDF ou .docx e importe de novo.");return}
+  if(f.type.startsWith("image/"))return createImagePage(f);
+  toast("Formato não aceito. Use PDF, Word (.docx) ou JPEG/PNG.");
+ }catch(e){toast(name.endsWith(".pdf")?"Não consegui abrir o PDF (precisa de internet na 1ª vez).":"Não consegui abrir o documento. Tente converter para PDF.")}
+}
+$("#fileDoc").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)importDocument(f)});
 
 function compressImage(blob){return new Promise((res,rej)=>{
  const url=URL.createObjectURL(blob);const img=new Image();
