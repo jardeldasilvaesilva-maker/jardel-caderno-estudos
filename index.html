@@ -160,6 +160,77 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
 #sideRail button:disabled{opacity:.35}
 #sideRail .rail-exit{background:rgba(185,28,28,.72)}
 @media (max-height:560px){#sideRail{gap:5px}#sideRail button{min-height:44px;font-size:13px}}
+
+/* ---------- v12 barra de rolagem lateral ---------- */
+#vpWrap{flex:1;position:relative;display:flex;min-height:0}
+#vpWrap #viewport{flex:1;min-width:0;scrollbar-width:none}
+#vpWrap #viewport::-webkit-scrollbar{display:none}
+#sideScroll{position:absolute;right:2px;top:8px;bottom:8px;width:26px;z-index:45;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sideScroll:before{content:"";position:absolute;right:7px;top:0;bottom:0;width:8px;border-radius:99px;background:rgba(7,51,47,.20);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+#sideScrollThumb{position:absolute;right:3px;top:0;width:16px;min-height:56px;border-radius:99px;background:rgba(249,115,22,.82);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.35);touch-action:none}
+#sideScroll:active #sideScrollThumb,#sideScroll.dragging #sideScrollThumb{background:rgba(234,88,12,.98);width:20px;right:1px}
+#sideScroll.no-scroll{opacity:.35}
+#sideScroll:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:99px}
+#editor.full #sideHandle{right:28px}
+#editor.full #sideRail{right:70px}
+#editor.full #sideScroll{top:10px;bottom:10px}
+#editor.full #sideScroll:before{background:rgba(255,255,255,.28)}
+/* ---------- v13 selecionar páginas ---------- */
+.selpagesbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.selpagesbar .btn{flex:1 1 auto}
+.selpagesbar .selcount{font-weight:900;color:var(--teal);font-size:16px;flex:1 1 100%}
+.pagecard{position:relative}
+.pagecard .pagenum{position:absolute;left:8px;top:8px;z-index:2;background:rgba(7,51,47,.88);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:900}
+.pagecard .selmark{position:absolute;right:8px;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.92);color:transparent;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pagecard.selected{outline:5px solid var(--orange);outline-offset:-5px}
+.pagecard.selected .selmark{background:var(--orange);color:#fff}
+.pagecard.selected img{opacity:.82}
+
+/* ---------- v14 estilo caderno iPad (visual próprio) ---------- */
+:root{--bg:#ececf1;--line:#d8d8e2;--ink:#1c1c22;--muted:#6e6e7a;--radius:20px}
+html,body{background:linear-gradient(180deg,#f5f5f8,#e9e9f0);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+header.top{background:transparent;color:var(--ink);box-shadow:none;border-radius:0;padding:26px 18px 8px}
+.hero img{border-radius:24px;box-shadow:0 10px 28px rgba(20,20,40,.18)}
+.hero h1{font-size:38px;font-weight:800;letter-spacing:-.035em}
+.hero .slogan{color:#0b6e5d}
+header.top p{color:var(--muted)}
+.stats{gap:12px}.stat{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 4px 16px rgba(30,30,60,.06)}
+.quick button,.searchbox,.pagecard,.resultcard,.empty,.tip{border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(30,30,60,.07);border-radius:20px}
+.quick button.primary{background:linear-gradient(135deg,#0b6e5d,#0a4f47)}
+h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
+.nbgrid{gap:16px;padding:8px 2px 16px}
+.nb{position:relative;min-width:168px;min-height:118px;border:0;border-radius:10px 18px 18px 10px;padding:18px 16px 16px 26px;box-shadow:0 12px 24px rgba(20,20,40,.18),inset 10px 0 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.35);font-size:19px}
+.nb:before{content:"";position:absolute;left:12px;top:12px;bottom:12px;width:3px;border-radius:99px;background:rgba(255,255,255,.55)}
+.nb.sel{outline:4px solid #fff;box-shadow:0 0 0 6px var(--orange),0 14px 28px rgba(20,20,40,.22)}
+.nb.add{background:rgba(255,255,255,.8);border:2px dashed #9db8b2;box-shadow:none}
+.pagecard img{height:210px}.pagecard .meta{padding:12px 14px}
+.fabbar{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));padding:8px;border:1px solid rgba(255,255,255,.85);border-radius:24px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);box-shadow:0 14px 36px rgba(20,20,40,.18)}
+.fabbar .btn{border-radius:18px}
+#editor{background:#d9d9e2}
+.edtop{background:rgba(250,250,252,.88);color:var(--ink);backdrop-filter:blur(18px);border-bottom:1px solid rgba(0,0,0,.06);padding:8px 12px}
+.edtop button{background:rgba(255,255,255,.9);color:#0a4f47;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.edtop .title span{color:var(--muted);opacity:1}
+.tabbar{background:rgba(240,240,246,.92);padding:7px 10px;gap:8px}
+.tabbtn{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.85)}
+.tabbtn.active{background:#0a4f47;border-color:#0a4f47}
+.tabclose,.newtab{border:1px solid var(--line);border-radius:14px}
+.pagenav{background:transparent;border:0;padding:8px 12px 2px}
+.pagenav button{flex:0 1 auto;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-radius:999px;min-height:46px;box-shadow:0 4px 14px rgba(20,20,40,.08)}
+.pagenav .pagepos{background:rgba(255,255,255,.75);border-radius:999px;padding:10px 12px}
+#zoomWrap{padding:14px 16px}
+.sheet{border-radius:6px;box-shadow:0 18px 44px rgba(20,20,40,.22),0 2px 8px rgba(20,20,40,.12)}
+.sheet.active{outline:3px solid rgba(249,115,22,.75)}
+.toolbar{margin:0 12px calc(12px + env(safe-area-inset-bottom));padding:8px;border:1px solid rgba(255,255,255,.9);border-radius:26px;background:rgba(252,252,254,.86);backdrop-filter:blur(20px);box-shadow:0 18px 44px rgba(20,20,40,.20)}
+.tool{border:1px solid transparent;background:transparent;border-radius:16px;min-width:66px;min-height:56px}
+.tool.sel{background:#e8f3f0;border-color:#0b6e5d;color:#0a4f47}
+.pentray{border:0;background:rgba(240,240,246,.9);border-radius:20px;box-shadow:inset 0 1px 0 #fff}
+.penbtn.sel{border-color:#0b6e5d;background:#e8f3f0;color:#0a4f47}
+.swatch{width:44px;height:44px}.sizebtn,.selbtn,.eraserbtn{border-radius:16px}
+#modalBack{background:rgba(20,20,30,.38);backdrop-filter:blur(8px)}
+#modal{border-radius:28px 28px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.22)}
+.menuitem{background:#f2f2f7;border-radius:18px}
+#toast{background:rgba(28,28,34,.92);backdrop-filter:blur(12px);bottom:150px}
+@media(min-width:760px){.wrap{max-width:1060px}.pages{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.toolbar{margin-left:auto;margin-right:auto;width:min(980px,calc(100% - 24px))}}
 </style>
 </head>
 <body>
@@ -196,9 +267,10 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <h2 class="sec">Meus cadernos (por matéria)</h2>
     <div class="nbgrid" id="nbGrid"></div>
     <h2 class="sec" id="pagesTitle">Páginas</h2>
+    <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v11 — tela grande com botões na lateral</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v14 — estilo caderno iPad, barra flutuante e gestos</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -221,6 +293,7 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
     <button class="scrollbtn" id="btnScrollUp" aria-label="Rolar página para cima" title="Rolar para cima">⬆</button>
     <button class="scrollbtn" id="btnScrollDown" aria-label="Rolar página para baixo" title="Rolar para baixo">⬇</button>
   </div>
+  <div id="vpWrap">
   <div id="viewport">
     <div id="zoomWrap">
       <div class="sheetlabel"><span>📄 Questão</span></div>
@@ -237,6 +310,8 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
       </div>
       <div style="height:16px"></div>
     </div>
+  </div>
+  <div id="sideScroll" role="scrollbar" aria-label="Barra de rolagem lateral: arraste para rolar o documento" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" title="Arraste para rolar"><div id="sideScrollThumb"></div></div>
   </div>
 
   <button id="sideHandle" aria-label="Mostrar ou esconder botões da lateral" aria-expanded="false" title="Botões">‹</button>
@@ -277,6 +352,7 @@ let undoStack=[],redoStack=[];
 let fullMode=localStorage.getItem("jardel-notes-full")==="1";
 let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-tabs")||"[]")}catch(e){tabs=[]}
 let selection=null,tempRect=null,moveArmed=false;
+let pageSelectMode=false;const selectedPages=new Set();let suppressPageClickUntil=0;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
 let eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,parseInt(localStorage.getItem("jardel-notes-eraser")||"1",10)||0));
@@ -322,12 +398,28 @@ async function loadAll(){
  renderHome();
 }
 function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>b.updated-a.updated)}
+function pageDocNum(p){const m=String(p&&p.title||"").match(/p[áa]g\.?\s*(\d+)\s*$/i)||String(p&&p.title||"").match(/^P[áa]gina\s+(\d+)\b/i);return m?parseInt(m[1],10):null}
+function pageDisplayTitle(p){const t=String(p&&p.title||"Página");const m=t.match(/^(.*?)\s+—\s+p[áa]g\.?\s*(\d+)\s*$/i);return m?("Página "+m[2]+" — "+m[1]):t}
+async function thumbFromImg(src,strokes){
+ try{const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});if(!im)return "";
+ const c=document.createElement("canvas");c.width=320;c.height=400;const x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,320,400);
+ const scale=320/im.naturalWidth,sh=Math.min(im.naturalHeight,400/scale);
+ x.drawImage(im,0,0,im.naturalWidth,sh,0,0,320,sh*scale);
+ if(strokes&&strokes.length){x.save();x.scale(320/W,320/W);for(const st of strokes)drawStroke(x,st);x.restore()}
+ return c.toDataURL("image/jpeg",0.7)}catch(e){return ""}
+}
+let repairingThumbs=false;
+async function repairThumbs(list){
+ if(repairingThumbs)return;const missing=list.filter(p=>!p.thumb&&p.img);if(!missing.length)return;repairingThumbs=true;
+ try{for(const pg of missing){pg.thumb=await thumbFromImg(pg.img,pg.strokes);if(pg.thumb){await dbPut("pages",pg);const el=document.querySelector('[data-page="'+pg.id+'"] img');if(el)el.src=pg.thumb}}}finally{repairingThumbs=false}
+}
 function renderHome(){
  const _sn=$("#statNb"),_sp=$("#statPages");if(_sn)_sn.textContent=notebooks.length;if(_sp)_sp.textContent=pages.length;
  $("#nbGrid").innerHTML=notebooks.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join("")
   +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
  document.querySelectorAll("[data-nb]").forEach(b=>{
-  b.onclick=()=>{curNb=b.dataset.nb;localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
+  b.onclick=()=>{curNb=b.dataset.nb;pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
   let timer=null;
   b.addEventListener("pointerdown",()=>{timer=setTimeout(()=>nbOptions(b.dataset.nb),650)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
@@ -339,9 +431,40 @@ function renderHome(){
  const nb=notebooks.find(n=>n.id===curNb);
  $("#pagesTitle").textContent="Páginas de "+(nb?nb.name:"");
  const list=nbPages(curNb);
- $("#pagesGrid").innerHTML=list.length?list.map(p=>`<button class="pagecard" data-page="${p.id}">${p.thumb?`<img src="${p.thumb}" alt="">`:`<div style="height:190px;background:#fff"></div>`}<div class="meta"><div class="t">${esc(p.title)}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
+ // v13: barra selecionar uma/várias páginas e excluir
+ const bar=$("#selPagesBar");
+ if(bar){
+  if(!list.length){bar.innerHTML="";pageSelectMode=false;selectedPages.clear()}
+  else if(!pageSelectMode)bar.innerHTML=`<button class="btn soft" id="btnSelectPages">☑️ Selecionar páginas<small style="display:block;font-weight:600">uma ou várias, para excluir</small></button>`;
+  else bar.innerHTML=`<span class="selcount">${selectedPages.size} página(s) selecionada(s) — toque nas miniaturas para marcar/desmarcar</span><button class="btn soft small" id="btnSelectAllPages">${selectedPages.size===list.length?"Desmarcar todas":"Selecionar todas"}</button><button class="btn danger small" id="btnDeleteSelectedPages" ${selectedPages.size?"":"disabled style=\"opacity:.4\""}>🗑️ Excluir selecionadas (${selectedPages.size})</button><button class="btn ghost small" id="btnCancelSelectPages">Cancelar</button>`;
+  const bsp=$("#btnSelectPages");if(bsp)bsp.onclick=()=>{pageSelectMode=true;selectedPages.clear();renderHome();toast("Toque nas páginas que quer excluir")};
+  const bsa=$("#btnSelectAllPages");if(bsa)bsa.onclick=()=>{if(selectedPages.size===list.length)selectedPages.clear();else list.forEach(p=>selectedPages.add(p.id));renderHome()};
+  const bcs=$("#btnCancelSelectPages");if(bcs)bcs.onclick=()=>{pageSelectMode=false;selectedPages.clear();renderHome()};
+  const bds=$("#btnDeleteSelectedPages");if(bds)bds.onclick=()=>deleteSelectedPages();
+ }
+ $("#pagesGrid").innerHTML=list.length?list.map((p,i)=>`<button class="pagecard ${selectedPages.has(p.id)?"selected":""}" data-page="${p.id}" aria-pressed="${selectedPages.has(p.id)}"><span class="pagenum">${pageDocNum(p)?"Página "+pageDocNum(p):"Pág. "+(i+1)}</span>${pageSelectMode?`<span class="selmark">✓</span>`:""}${(p.thumb||p.img)?`<img src="${p.thumb||p.img}" alt="">`:`<div style="height:190px;background:repeating-linear-gradient(#fff,#fff 30px,#dbe7f3 31px)"></div>`}<div class="meta"><div class="t">${esc(pageDisplayTitle(p))}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
   :`<div class="empty" style="grid-column:1/-1">Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão.</div>`;
- document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>openPage(b.dataset.page));
+ document.querySelectorAll("[data-page]").forEach(b=>{
+  let longPressedAt=0;
+  b.onclick=()=>{if(Date.now()<suppressPageClickUntil||Date.now()-longPressedAt<600)return;if(pageSelectMode){selectedPages.has(b.dataset.page)?selectedPages.delete(b.dataset.page):selectedPages.add(b.dataset.page);renderHome()}else openPage(b.dataset.page)};
+  let timer=null;
+  b.addEventListener("pointerdown",()=>{timer=setTimeout(()=>{longPressedAt=Date.now();suppressPageClickUntil=Date.now()+700;if(!pageSelectMode){pageSelectMode=true;selectedPages.clear()}selectedPages.add(b.dataset.page);renderHome();toast(selectedPages.size+" página(s) selecionada(s) — toque em outras ou em Excluir")},650)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
+  b.addEventListener("contextmenu",e=>{e.preventDefault();if(!pageSelectMode){pageSelectMode=true;selectedPages.clear();selectedPages.add(b.dataset.page);renderHome()}});
+ });
+ repairThumbs(list);
+}
+async function deleteSelectedPages(){
+ const ids=[...selectedPages];if(!ids.length){toast("Selecione pelo menos uma página");return}
+ const titles=ids.map(id=>{const p=pages.find(x=>x.id===id);return p?p.title:"Página"});
+ const shown=titles.slice(0,6).map(t=>"• "+esc(t)).join("<br>")+(titles.length>6?"<br>• e mais "+(titles.length-6)+" página(s)":"");
+ if(!await askConfirm("Excluir "+ids.length+" página(s)?","Estas páginas saem deste aparelho e não voltam:<br><br>"+shown,"Sim, excluir "+ids.length))return;
+ for(const id of ids)await dbDel("pages",id);
+ pages=pages.filter(p=>!ids.includes(p.id));
+ tabs=tabs.filter(t=>!ids.includes(t.pageId));if(activeTab>=tabs.length)activeTab=tabs.length-1;persistTabs();
+ if(cur&&ids.includes(cur.id))cur=null;
+ pageSelectMode=false;selectedPages.clear();renderHome();
+ toast("🗑️ "+ids.length+" página(s) excluída(s)");
 }
 async function nbOptions(id){
  const nb=notebooks.find(n=>n.id===id);if(!nb)return;
@@ -396,7 +519,7 @@ document.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.f
 async function createDocPage(imgData,title){
  const im=await loadImg(imgData);const ratio=im?im.naturalHeight/im.naturalWidth:1.414;
  const h=Math.max(620,Math.min(2400,Math.round(W*ratio)));
- const pg={id:uid(),nb:curNb,title,bg:"imagem",img:imgData,w:W,h,strokes:[],scratch:[],scratchOn:true,created:Date.now(),updated:Date.now(),thumb:""};
+ const pg={id:uid(),nb:curNb,title,bg:"imagem",img:imgData,w:W,h,strokes:[],scratch:[],scratchOn:true,created:Date.now(),updated:Date.now(),thumb:await thumbFromImg(imgData,[])};
  pages.push(pg);await dbPut("pages",pg);return pg;
 }
 async function importPdf(f){
@@ -409,7 +532,7 @@ async function importPdf(f){
   const page=await pdf.getPage(n);const vp=page.getViewport({scale:2});
   const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
   await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-  const pg=await createDocPage(c.toDataURL("image/jpeg",0.85),f.name.replace(/\.pdf$/i,"")+" — pág. "+n);
+  const pg=await createDocPage(c.toDataURL("image/jpeg",0.85),"Página "+n+" — "+f.name.replace(/\.pdf$/i,""));
   if(!first)first=pg;
  }
  if(pdf.numPages>30)toast("Importei as primeiras 30 páginas");
@@ -450,7 +573,7 @@ async function importDocx(f){
   const c=document.createElement("canvas");c.width=1240;c.height=1754;const x=c.getContext("2d");
   x.fillStyle="#fff";x.fillRect(0,0,1240,1754);x.fillStyle="#111";x.font="34px Arial";
   lines.slice(start,start+34).forEach((ln,i)=>x.fillText(ln,80,110+i*46));
-  const pg=await createDocPage(c.toDataURL("image/jpeg",0.88),f.name.replace(/\.docx$/i,"")+" — pág. "+(start/34+1));
+  const pg=await createDocPage(c.toDataURL("image/jpeg",0.88),"Página "+(start/34+1)+" — "+f.name.replace(/\.docx$/i,""));
   if(!first)first=pg;
  }
  openPage(first.id);toast("Word pronto (texto): rabisque por cima, o original não muda");
@@ -634,7 +757,7 @@ function updateSelBar(){
 function persistTabs(){try{localStorage.setItem("jardel-notes-tabs",JSON.stringify(tabs))}catch(e){}}
 function snapshotTab(){if(activeTab>=0&&tabs[activeTab]&&cur){const vp=$("#viewport");tabs[activeTab]={pageId:cur.id,zoom,scrollTop:vp?vp.scrollTop:0,scrollLeft:vp?vp.scrollLeft:0,tool,color,size};persistTabs()}}
 function renderTabs(){const bar=$("#tabBar");if(!bar)return;if(pages.length){const before=tabs.length;tabs=tabs.filter(t=>pages.some(x=>x.id===t.pageId));if(tabs.length!==before){activeTab=Math.min(activeTab,tabs.length-1);persistTabs()}}bar.innerHTML="";
- tabs.forEach((t,i)=>{const pg=pages.find(x=>x.id===t.pageId);const b=document.createElement("button");b.className="tabbtn"+(i===activeTab?" active":"");b.textContent=(i+1)+". "+(pg?pg.title:"Página");b.title=b.textContent;b.onclick=()=>switchTab(i);bar.appendChild(b);
+ tabs.forEach((t,i)=>{const pg=pages.find(x=>x.id===t.pageId);const b=document.createElement("button");b.className="tabbtn"+(i===activeTab?" active":"");b.textContent=(i+1)+". "+(pg?pageDisplayTitle(pg):"Página");b.title=b.textContent;b.onclick=()=>switchTab(i);bar.appendChild(b);
   const x=document.createElement("button");x.className="tabclose";x.textContent="×";x.title="Fechar aba";x.onclick=ev=>{ev.stopPropagation();closeTab(i)};bar.appendChild(x)});
  const n=document.createElement("button");n.className="newtab";n.id="btnNewTab";n.textContent="＋ Nova aba";n.onclick=newTab;bar.appendChild(n)}
 async function switchTab(i){if(i===activeTab||!tabs[i])return;await saveNow(true);snapshotTab();activeTab=i;const t=tabs[i];zoom=t.zoom||1;tool=t.tool||tool;color=t.color||color;size=t.size||size;await openPage(t.pageId,true,true);const vp=$("#viewport");vp.scrollTop=t.scrollTop||0;vp.scrollLeft=t.scrollLeft||0;renderTabs();toast("Aba "+(i+1)+" — mesmo conteúdo, sem perder rabisco")}
@@ -663,16 +786,85 @@ function scrollPage(dir){
  const vp=$("#viewport");
  vp.scrollBy({top:dir*Math.round(vp.clientHeight*0.72),behavior:"smooth"});
 }
+
+/* v12: barra de rolagem lateral visível e arrastável (normal + tela grande) */
+let sideScrollRaf=0;
+function updateSideScroll(){
+ const vp=$("#viewport"),bar=$("#sideScroll"),thumb=$("#sideScrollThumb");
+ if(!vp||!bar||!thumb)return;
+ const track=bar.clientHeight,max=Math.max(0,vp.scrollHeight-vp.clientHeight);
+ const ratio=vp.scrollHeight>0?vp.clientHeight/vp.scrollHeight:1;
+ const thumbH=max<=0?track:Math.max(56,Math.min(track,Math.round(track*ratio)));
+ const travel=Math.max(0,track-thumbH);
+ const top=max>0?Math.round(travel*(vp.scrollTop/max)):0;
+ thumb.style.height=thumbH+"px";
+ thumb.style.transform="translateY("+top+"px)";
+ bar.classList.toggle("no-scroll",max<=0);
+ bar.setAttribute("aria-valuenow",String(max>0?Math.round(100*vp.scrollTop/max):0));
+ bar.setAttribute("aria-valuetext",max>0?("Rolagem "+Math.round(100*vp.scrollTop/max)+"%"):"Documento inteiro visível");
+}
+function queueSideScroll(){if(sideScrollRaf)return;sideScrollRaf=requestAnimationFrame(()=>{sideScrollRaf=0;updateSideScroll()})}
+function sideScrollToClientY(clientY,grabOffset){
+ const vp=$("#viewport"),bar=$("#sideScroll"),thumb=$("#sideScrollThumb");
+ if(!vp||!bar||!thumb)return;
+ const rect=bar.getBoundingClientRect(),track=bar.clientHeight,thumbH=thumb.offsetHeight;
+ const travel=Math.max(0,track-thumbH),max=Math.max(0,vp.scrollHeight-vp.clientHeight);
+ if(travel<=0||max<=0){vp.scrollTop=0;queueSideScroll();return}
+ const y=Math.max(0,Math.min(travel,clientY-rect.top-(grabOffset||0)));
+ vp.scrollTop=max*(y/travel);
+ queueSideScroll();
+}
+(function initSideScroll(){
+ const vp=$("#viewport"),bar=$("#sideScroll"),thumb=$("#sideScrollThumb");
+ if(!vp||!bar||!thumb)return;
+ let drag=null;
+ vp.addEventListener("scroll",queueSideScroll,{passive:true});
+ window.addEventListener("resize",queueSideScroll);
+ if(window.ResizeObserver){const ro=new ResizeObserver(queueSideScroll);ro.observe(vp);const zw=$("#zoomWrap");if(zw)ro.observe(zw)}
+ bar.addEventListener("pointerdown",e=>{
+  e.preventDefault();e.stopPropagation();
+  const thumbRect=thumb.getBoundingClientRect();
+  const onThumb=e.clientY>=thumbRect.top&&e.clientY<=thumbRect.bottom;
+  drag={id:e.pointerId,grab:onThumb?(e.clientY-thumbRect.top):(thumb.offsetHeight/2)};
+  bar.classList.add("dragging");
+  vp.style.scrollBehavior="auto";
+  try{bar.setPointerCapture(e.pointerId)}catch(err){}
+  sideScrollToClientY(e.clientY,drag.grab);
+ });
+ bar.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  e.preventDefault();sideScrollToClientY(e.clientY,drag.grab);
+ });
+ const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  drag=null;bar.classList.remove("dragging");vp.style.scrollBehavior="";
+  queueSideScroll();
+ };
+ bar.addEventListener("pointerup",endDrag);
+ bar.addEventListener("pointercancel",endDrag);
+ bar.addEventListener("keydown",e=>{
+  const step=vp.clientHeight*0.72;let handled=true;
+  if(e.key==="ArrowDown")vp.scrollBy({top:80,behavior:"smooth"});
+  else if(e.key==="ArrowUp")vp.scrollBy({top:-80,behavior:"smooth"});
+  else if(e.key==="PageDown")vp.scrollBy({top:step,behavior:"smooth"});
+  else if(e.key==="PageUp")vp.scrollBy({top:-step,behavior:"smooth"});
+  else if(e.key==="Home")vp.scrollTo({top:0,behavior:"smooth"});
+  else if(e.key==="End")vp.scrollTo({top:vp.scrollHeight,behavior:"smooth"});
+  else handled=false;
+  if(handled){e.preventDefault();queueSideScroll()}
+ });
+ queueSideScroll();
+})();
 async function openPage(id,keepZoom,fromTab){
  cur=pages.find(p=>p.id===id);if(!cur)return;
  undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;if(!keepZoom)zoom=1;applyZoom();activeSheet="main";
- $("#edTitle").textContent=cur.title;$("#saveState").textContent="Salvo ✓";
+ $("#edTitle").textContent=pageDisplayTitle(cur);$("#saveState").textContent="Salvo ✓";
  $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
  $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");applyFullMode(false);
  await drawBg("main");await drawBg("scratch");redrawInk("main");redrawInk("scratch");
  markActive();buildToolbar();updatePageNav();
  if(!fromTab){const ex=tabs.findIndex(t=>t.pageId===id);if(ex>=0)activeTab=ex;else{tabs.push({pageId:id,zoom,scrollTop:0,scrollLeft:0,tool,color,size});activeTab=tabs.length-1}persistTabs();$("#viewport").scrollTop=0;$("#viewport").scrollLeft=0}
- renderTabs();
+ renderTabs();queueSideScroll();
 }
 
 function syncRail(){
@@ -686,7 +878,7 @@ function applyFullMode(announce){
  if(!fullMode)ed.classList.remove("controls-on");
  try{localStorage.setItem("jardel-notes-full",fullMode?"1":"0")}catch(e){}
  syncRail();updatePageNav();
- requestAnimationFrame(()=>{if(vp){vp.scrollTop=st;vp.scrollLeft=sl}});
+ requestAnimationFrame(()=>{if(vp){vp.scrollTop=st;vp.scrollLeft=sl}queueSideScroll()});
  if(announce)toast(fullMode?"⛶ Tela grande: toque na setinha esmaecida da direita para mostrar/esconder os botões.":"Tela normal: botões de volta ✓");
 }
 function setFullMode(on){
@@ -979,7 +1171,7 @@ for(const name of ["main","scratch"]){
  canvas.addEventListener("pointerup",end);
  canvas.addEventListener("pointercancel",end);
 }
-function applyZoom(){$("#zoomWrap").style.width=(zoom*100)+"%";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%"}
+function applyZoom(){$("#zoomWrap").style.width=(zoom*100)+"%";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
 function pushUndo(){
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
  if(undoStack.length>60)undoStack.shift();redoStack=[];
@@ -1245,12 +1437,41 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣ Aqui, toque em <b>➕ Nova página → Print da galeria</b>.</p>
  <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga (com a borracha escolhida, use <b>➖ Diminuir</b> e <b>➕ Aumentar</b> embaixo para mudar o tamanho dela), <b>desfazer</b> volta atrás.</p>
  <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
- <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar e movem a imagem. Com zoom, o botão <b>✋ Mover imagem</b> arrasta com um dedo, sem riscar. Use <b>◀ Anterior / Próxima ▶</b> para trocar de página e <b>⬆ ⬇</b> para rolar a página.</p>
+ <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar e movem a imagem. Com zoom, o botão <b>✋ Mover imagem</b> arrasta com um dedo, sem riscar. Use <b>◀ Anterior / Próxima ▶</b> para trocar de página, <b>⬆ ⬇</b> para rolar, ou <b>arraste a barrinha laranja da lateral direita</b> para rolar o documento rápido.</p>
  <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
  <p>7️⃣ O botão <b>✨ Ajeitar desenho</b> fica embaixo, à esquerda. Ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque nele para ligar/desligar — ele mostra <b>Ligado</b> ou <b>Desligado</b>.</p>
- <p>8️⃣ <b>⛶</b> no topo deixa o documento quase na tela toda. Toque na <b>setinha esmaecida da lateral direita</b> para mostrar/esconder os botões; <b>⤢ Sair</b> volta fácil para a tela normal.</p>
- <p>9️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>8️⃣ <b>⛶</b> no topo deixa o documento quase na tela toda. A <b>barrinha laranja de rolagem</b> continua na lateral direita para arrastar. Toque na <b>setinha esmaecida</b> ao lado dela para mostrar/esconder os botões; <b>⤢ Sair</b> volta fácil para a tela normal.</p>
+ <p>9️⃣ Para <b>excluir páginas</b>: na tela inicial toque em <b>☑️ Selecionar páginas</b> (ou segure uma miniatura), marque uma ou várias e toque em <b>🗑️ Excluir selecionadas</b>. Ele pede confirmação antes.</p>
+ <p>🔟 <b>Gestos:</b> toque com <b>2 dedos</b> desfaz, com <b>3 dedos</b> refaz; deslize da <b>borda esquerda/direita</b> troca de página. Pinça dá zoom.</p>
+ <p>1️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
+
+
+/* v14 gestos estilo tablet: 2 dedos desfaz, 3 refaz, deslize da borda troca página */
+(function(){
+ const ed=$("#editor");let start=null,maxT=0,moved=0,t0=0;
+ ed.addEventListener("touchstart",e=>{
+  if(ed.classList.contains("hidden"))return;
+  if(!start){start={x:e.touches[0].clientX,y:e.touches[0].clientY};maxT=e.touches.length;moved=0;t0=Date.now()}
+  else maxT=Math.max(maxT,e.touches.length);
+ },{passive:true});
+ ed.addEventListener("touchmove",e=>{
+  if(!start)return;maxT=Math.max(maxT,e.touches.length);
+  moved=Math.max(moved,Math.hypot(e.touches[0].clientX-start.x,e.touches[0].clientY-start.y));
+ },{passive:true});
+ ed.addEventListener("touchend",e=>{
+  if(!start||e.touches.length)return;
+  const dt=Date.now()-t0,dx=(e.changedTouches[0].clientX-start.x);
+  if(dt<350&&moved<24&&cur){
+   if(maxT===2){doUndo();toast("↩️ Desfeito (toque com 2 dedos)")}
+   else if(maxT===3){doRedo();toast("↪️ Refeito (toque com 3 dedos)")}
+  }else if(cur&&dt<600&&Math.abs(dx)>90&&moved<160){
+   if(start.x<28&&dx>90)goPage(-1);
+   else if(start.x>innerWidth-28&&dx<-90)goPage(1);
+  }
+  start=null;maxT=0;moved=0;
+ },{passive:true});
+})();
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 loadAll().catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
