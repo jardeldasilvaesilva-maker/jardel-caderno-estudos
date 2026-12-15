@@ -2,7 +2,7 @@ name: Build Jardel Notes APK
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/build-apk.yml", "index.html", "assets/**"]
+    paths: ["android/**", ".github/workflows/build-apk.yml", "index.html", "sw.js", "assets/**"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -36,6 +36,12 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
               -dname "CN=Jardel Notes, O=Jardel, C=BR"
           fi
+      - name: Auto version (cada build instala como atualização)
+        run: |
+          CODE=$((100 + ${{ github.run_number }}))
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.2.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
       - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android/signing/release.keystore
