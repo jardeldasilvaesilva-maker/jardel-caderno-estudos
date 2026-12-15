@@ -403,7 +403,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
 #scratchBlock{margin-top:18px;border-top:6px solid var(--orange);padding-top:8px;scroll-margin-top:84px}
 #scratchBlock .sheetlabel{display:flex!important;align-items:center;justify-content:space-between;background:rgba(255,255,255,.9);border-radius:12px;padding:5px 8px;font-size:14px}
 #scratchDivider{height:34px;margin:2px auto 6px;width:min(280px,80%);border:0;border-radius:999px;background:rgba(249,115,22,.92);color:#fff;font-weight:900;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-#sheetScratch{height:var(--scratchH);min-height:180px}
+#sheetScratch{height:auto;aspect-ratio:var(--scratchRatio,1100/760)}
 #sheetScratch canvas{width:100%;height:100%;display:block}
 /* início celular sem cortes */
 .hero{min-width:0}.hero>div{min-width:0}.quick button{min-width:0}.searchbox input{min-width:0;flex:1}
@@ -419,6 +419,21 @@ input[type=color]{width:44px;height:44px;min-height:44px}
  #readBar{left:8px;right:8px;transform:none}#readBar button{flex:1 1 68px;padding:8px 6px;font-size:15px}
 }
 @media(max-width:380px){.quick{grid-template-columns:1fr 1fr}.hero img{width:60px;height:60px;flex-basis:60px}.hero h1{font-size:27px}.pages{gap:8px}.pagecard .meta{padding:8px}}
+
+/* ---------- v18 zoom sem duplicar/cortar/deslocar ---------- */
+#viewport{scroll-behavior:auto!important;overflow:auto;overscroll-behavior:contain}
+#zoomWrap{margin:0!important;min-width:100%;padding-right:36px}
+#editor.full #zoomWrap{padding:2px 36px 8px 2px}
+#editor.reading #zoomWrap{padding:8px 36px 86px 8px}
+.sheet{width:100%;overflow:hidden;isolation:isolate}
+.sheet canvas{display:block;width:100%}
+#sheetMain canvas{height:auto}
+.sheet canvas.ink{position:absolute;inset:0;width:100%!important;height:100%!important}
+#scratchBlock{clear:both;position:relative;z-index:1}
+#sheetScratch{height:auto;min-height:0;aspect-ratio:var(--scratchRatio,1100/760)}
+#sheetScratch canvas{width:100%;height:100%}
+#editor.zooming .edtop,#editor.zooming .tabbar,#editor.zooming .pagenav,#editor.zooming .toolbar,#editor.zooming .chromeHandle{opacity:.12;pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#editor.panningDoc canvas.ink{cursor:grabbing}
 </style>
 </head>
 <body>
@@ -461,7 +476,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v17 — correções do teste completo</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v18 — zoom no ponto, arrastar e centralizar</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -517,6 +532,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <button id="railHand" data-rail-tool="hand">✋<br>Mover</button>
     <button id="railColor">🎨<br>Cor</button>
     <button id="railZoom">➕<br>Zoom</button>
+    <button id="railCenter">◎<br>Centro</button>
     <button id="railBack">‹ Voltar</button>
   </div>
   <div class="toolbar">
@@ -937,7 +953,7 @@ function drawSelBox(x,r){
  x.restore();
 }
 function redrawInk(name){
- const c=sheets[name].ink;c.width=W;c.height=sheetH(name);const x=c.getContext("2d");
+ const c=sheets[name].ink;if(c.width!==W)c.width=W;if(c.height!==sheetH(name))c.height=sheetH(name);const x=c.getContext("2d");
  x.clearRect(0,0,W,c.height);
  for(const s of sheetStrokes(name))drawStroke(x,s);
  if(tempRect&&tempRect.sheet===name){if(tempRect.pts&&tempRect.pts.length>1){x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([16,11]);x.beginPath();x.moveTo(tempRect.pts[0][0],tempRect.pts[0][1]);for(const q of tempRect.pts.slice(1))x.lineTo(q[0],q[1]);x.closePath();x.stroke();x.restore()}else drawSelBox(x,tempRect)}
@@ -1054,7 +1070,7 @@ async function goPage(dir){
  const list=navPages(),i=list.findIndex(p=>p.id===cur.id),t=list[i+dir];
  if(!t){toast(dir>0?"Você já está na última página":"Você já está na primeira página");return}
  await saveNow(true);
- await openPage(t.id,true,true);if(activeTab>=0&&tabs[activeTab]){tabs[activeTab].pageId=t.id;persistTabs();renderTabs()}
+ await openPage(t.id,true,true);$("#viewport").scrollTop=0;$("#viewport").scrollLeft=0;if(activeTab>=0&&tabs[activeTab]){tabs[activeTab].pageId=t.id;persistTabs();renderTabs()}
  toast("Página "+(i+dir+1)+" de "+list.length+" — "+t.title);
 }
 function scrollPage(dir){
@@ -1132,10 +1148,10 @@ function sideScrollToClientY(clientY,grabOffset){
 })();
 async function openPage(id,keepZoom,fromTab){
  cur=pages.find(p=>p.id===id);if(!cur)return;
- undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;if(!keepZoom)zoom=1;applyZoom();activeSheet="main";
+ undoStack=[];redoStack=[];selection=null;tempRect=null;moveArmed=false;if(!keepZoom)zoom=1;activeSheet="main";
  $("#edTitle").textContent=pageDisplayTitle(cur);$("#saveState").textContent="Salvo ✓";
  $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
- $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");applyFullMode(false);
+ $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");applyZoom();applyFullMode(false);
  await drawBg("main");await drawBg("scratch");redrawInk("main");redrawInk("scratch");
  markActive();buildToolbar();updatePageNav();
  if(!fromTab){const ex=tabs.findIndex(t=>t.pageId===id);if(ex>=0)activeTab=ex;else{tabs.push({pageId:id,zoom,scrollTop:0,scrollLeft:0,tool,color,size});activeTab=tabs.length-1}persistTabs();$("#viewport").scrollTop=0;$("#viewport").scrollLeft=0}
@@ -1167,6 +1183,8 @@ function toggleRail(){
  const ed=$("#editor");ed.classList.toggle("controls-on");syncRail();
 }
 function fitZoom(announce=true){zoom=1;applyZoom();const vp=$("#viewport");if(vp){vp.scrollTop=0;vp.scrollLeft=0}queueSideScroll();if(announce)toast("🔎 Zoom ajustado à tela (100%)")}
+function centerDoc(announce=true){const vp=$("#viewport");if(!vp)return;vp.scrollLeft=Math.max(0,(vp.scrollWidth-vp.clientWidth)/2);if(zoom<=1.01)vp.scrollTop=0;queueSideScroll();if(announce)toast("◎ Documento centralizado")}
+function zoomTo(nz,clientX,clientY){const vp=$("#viewport"),zw=$("#zoomWrap");if(!vp||!zw){zoom=nz;applyZoom();return}const r=vp.getBoundingClientRect();const px=clientX==null?r.left+r.width/2:clientX,py=clientY==null?r.top+r.height/2:clientY;const before=zw.getBoundingClientRect();const fx=before.width?(px-before.left)/before.width:0,fy=before.height?(py-before.top)/before.height:0;zoom=Math.max(1,Math.min(4,nz));applyZoom();const after=zw.getBoundingClientRect();vp.scrollLeft+=(after.left+fx*after.width)-px;vp.scrollTop+=(after.top+fy*after.height)-py;queueSideScroll()}
 function closeEditor(){if(readingMode)setReading(false);if(fullMode)setFullMode(false);snapshotTab();saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
 $("#btnBack").onclick=closeEditor;
 $("#btnFull").onclick=()=>setFullMode(true);
@@ -1179,7 +1197,8 @@ document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.d
  if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
  if(tool==="eraser")toast("🧽 Borracha pronta.");});
 $("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
-$("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoom=Math.min(4,zoom*1.3);applyZoom();toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — use ✋ Mover para arrastar. Toque de novo até ajustar à tela.":""))};
+$("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoomTo(zoom*1.3);toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — arraste com ✋ Mover ou pinça. ◎ centraliza.":""))};
+$("#railCenter").onclick=()=>centerDoc(true);
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!cur)return;if(readingMode)setReading(false);else if(fullMode)setFullMode(false)});
 $("#btnPrevPage").onclick=()=>goPage(-1);
 $("#btnNextPage").onclick=()=>goPage(1);
@@ -1342,11 +1361,12 @@ function pos(e,canvas){const r=canvas.getBoundingClientRect();
  return [ (e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*canvas.height ]}
 for(const name of ["main","scratch"]){
  const canvas=sheets[name].ink;const pointers=new Map();
- let drawing=null,pinch=null,panning=null,selDrag=null,selPinch=null;
+ let drawing=null,pinch=null,panning=null,selDrag=null,selPinch=null,gestureLock=false,lastHandTap=null;
  canvas.addEventListener("pointerdown",async e=>{
   e.preventDefault();canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   activeSheet=name;markActive();
+  if(gestureLock&&pointers.size<2)return;
   if(pointers.size===2){
    const _pts=[...pointers.values()];
    const _c=pos({clientX:(_pts[0].x+_pts[1].x)/2,clientY:(_pts[0].y+_pts[1].y)/2},canvas);
@@ -1358,17 +1378,18 @@ for(const name of ["main","scratch"]){
     selPinch={d:Math.hypot(_pts[0].x-_pts[1].x,_pts[0].y-_pts[1].y),
       orig:JSON.parse(JSON.stringify(selection.strokes)),
       anchor:[(_r.x1+_r.x2)/2,(_r.y1+_r.y2)/2],moved:false,undoPushed};
-    selDrag=null;tempRect=null;pinch=null;redrawInk(name);return;
+    selDrag=null;tempRect=null;pinch=null;panning=null;gestureLock=true;redrawInk(name);return;
    }
    if(selDrag){if(selDrag.mode==="move"||selDrag.mode==="resize")restoreState(undoStack.pop());selDrag=null;tempRect=null;redrawInk(name)}
    if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null;redrawInk(name)}
+   panning=null;document.body.classList.remove("panning");gestureLock=true;$("#editor").classList.add("zooming");
    const pts=[...pointers.values()];
    pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom,cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2,
           sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};
    return;
   }
   if(readingMode){if(laserMode)moveLaser(e);return}
-  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};document.body.classList.add("panning");return}
+  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop,t:Date.now(),moved:0};document.body.classList.add("panning");$("#editor").classList.add("panningDoc");return}
   const p=pos(e,canvas);
   if(tool==="tape"){
    const hit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
@@ -1419,14 +1440,11 @@ for(const name of ["main","scratch"]){
    const pts=[...pointers.values()];
    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
    const nz=Math.max(1,Math.min(4,pinch.zoom*d/Math.max(1,pinch.d)));
-   const vp=$("#viewport"),r=vp.getBoundingClientRect();
-   const cx=pinch.cx-r.left,cy=pinch.cy-r.top,k=nz/zoom;
-   const ncx=(pts[0].x+pts[1].x)/2-r.left,ncy=(pts[0].y+pts[1].y)/2-r.top;
-   zoom=nz;applyZoom();
-   vp.scrollLeft=(pinch.sl+cx)*k-ncx;vp.scrollTop=(pinch.st+cy)*k-ncy;
+   const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+   zoomTo(nz,mx,my);
    return;
   }
-  if(panning){$("#viewport").scrollLeft=panning.sl-(e.clientX-panning.x);$("#viewport").scrollTop=panning.st-(e.clientY-panning.y);return}
+  if(panning){panning.moved=Math.max(panning.moved||0,Math.hypot(e.clientX-panning.x,e.clientY-panning.y));$("#viewport").scrollLeft=panning.sl-(e.clientX-panning.x);$("#viewport").scrollTop=panning.st-(e.clientY-panning.y);queueSideScroll();return}
   if(selDrag){
    const p=pos(e,canvas);
    if(selDrag.mode==="box"){
@@ -1462,8 +1480,13 @@ for(const name of ["main","scratch"]){
    if(selPinch.moved){scheduleSave();toast("Tamanho ajustado ✓")}else if(selPinch.undoPushed)undoStack.pop();
    selPinch=null;updateSelBar();
   }
-  if(pointers.size<2)pinch=null;
-  if(panning&&pointers.size===0){panning=null;document.body.classList.remove("panning")}
+  if(pointers.size<2){pinch=null;$("#editor").classList.remove("zooming")}
+  if(pointers.size===0)gestureLock=false;
+  if(panning&&pointers.size===0){const pan=panning;panning=null;document.body.classList.remove("panning");$("#editor").classList.remove("panningDoc");
+   if((pan.moved||0)<12&&Date.now()-pan.t<350){const now=Date.now();
+    if(lastHandTap&&now-lastHandTap.t<420&&Math.hypot(e.clientX-lastHandTap.x,e.clientY-lastHandTap.y)<56){lastHandTap=null;
+     if(zoom>1.05){fitZoom(false);toast("🔎 Ajustado à tela")}else{zoomTo(2,e.clientX,e.clientY);toast("🔎 Zoom no ponto tocado — arraste com ✋ ou pinça")}}
+    else lastHandTap={t:now,x:e.clientX,y:e.clientY}}else lastHandTap=null}
   if(selDrag&&pointers.size===0){
    if(selDrag.mode==="box"){
     const r=tempRect;tempRect=null;
@@ -1484,7 +1507,8 @@ for(const name of ["main","scratch"]){
  canvas.addEventListener("pointerup",end);
  canvas.addEventListener("pointercancel",end);
 }
-function applyZoom(){zoom=Math.max(1,Math.min(4,zoom||1));$("#zoomWrap").style.width=(zoom*100)+"%";$("#zoomWrap").style.maxWidth=zoom===1?"100%":"none";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
+function applyZoom(){zoom=Math.max(1,Math.min(4,zoom||1));const vp=$("#viewport"),zw=$("#zoomWrap");if(zw){zw.style.margin="0";zw.style.maxWidth="none";zw.style.width=(vp&&vp.clientWidth?Math.round(vp.clientWidth*zoom)+"px":(zoom*100)+"%")}const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";if(typeof queueSideScroll==="function")queueSideScroll()}
+window.addEventListener("resize",()=>{if(cur)applyZoom()});
 function pushUndo(){
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
  if(undoStack.length>60)undoStack.shift();redoStack=[];
@@ -1511,6 +1535,7 @@ function buildToolbar(){
   <button class="tool" id="tbZoomOut" aria-label="Diminuir zoom" title="Diminuir zoom"><span class="ic">➖</span>Zoom</button>
   <button class="tool" id="tbZoomIn" aria-label="Aumentar zoom" title="Aumentar zoom"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
   <button class="tool" id="tbFit" aria-label="Ajustar zoom à tela" title="Ajustar à tela"><span class="ic">⛶</span>Ajustar</button>
+  <button class="tool" id="tbCenter" aria-label="Centralizar documento" title="Centralizar documento"><span class="ic">◎</span>Centro</button>
   <button class="tool" id="tbMore" aria-label="Mais opções" title="Mais opções"><span class="ic">☰</span>Mais</button>`;
  const beautifyBtn=`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}" aria-label="Ajeitar desenho" title="Ajeitar desenho"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button><span class="tsep"></span>`;
  if(tool==="eraser"){
@@ -1552,9 +1577,10 @@ function buildToolbar(){
  $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
  $("#tbScratch").onclick=()=>{cur.scratchOn=!cur.scratchOn;$("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);buildToolbar();scheduleSave();
   if(cur.scratchOn)setTimeout(()=>$("#scratchBlock").scrollIntoView({behavior:"smooth"}),80)};
- $("#tbZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.3);applyZoom();if(zoom>1)toast("Zoom "+Math.round(zoom*100)+"%. Use ✋ Mover imagem e arraste com o dedo, sem riscar.")};
- $("#tbZoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.3);applyZoom();if(zoom===1)fitZoom(false)};
+ $("#tbZoomIn").onclick=()=>{zoomTo(zoom*1.3);if(zoom>1)toast("Zoom "+Math.round(zoom*100)+"%. Arraste com ✋ Mover, pinça no ponto ou ◎ Centro.")};
+ $("#tbZoomOut").onclick=()=>{if(zoom/1.3<=1.01)fitZoom(false);else zoomTo(zoom/1.3)};
  $("#tbFit").onclick=()=>fitZoom(true);
+ $("#tbCenter").onclick=()=>centerDoc(true);
  $("#tbMore").onclick=moreMenu;
 }
 function moreMenu(){
@@ -1939,7 +1965,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣2️⃣ <b>🃏 Flashcards</b> e <b>🍅 Pomodoro</b> ficam na tela inicial. Na página, <b>Mais → 🎙️ Áudio da aula</b> grava enquanto você anota e ouve no momento do rabisco; <b>Mais → 📖 Leitura/apresentação</b> esconde as ferramentas e libera o <b>laser</b>.</p>
  <p>1️⃣3️⃣ <b>Tela de rabisco máxima:</b> as barras de cima e de baixo agora são <b>fininhas e translúcidas</b> sobre o documento. Toque na <b>alcinha ⌃/⌄</b> no meio da borda para esconder/mostrar cada barra. Todas as ferramentas ficam na <b>lateral esquerda</b>, em ícones pequenos translúcidos: <b>role a lateral para baixo</b> para ver canetas, cores e o resto. Toque na alcinha da lateral para esconder/mostrar.</p>
  <p>1️⃣4️⃣ <b>Correções v17:</b> segure uma <b>pasta</b> para renomear/apagar (cadernos ficam); <b>laço</b> circula o rabisco; <b>borracha</b> apaga a fita; <b>Ajustar</b> encaixa o zoom na tela; arraste a <b>divisão do rascunho</b> para mudar a altura; no modo leitura, <b>Sair</b> vermelho sempre volta.</p>
- <p>1️⃣5️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣5️⃣ <b>Zoom:</b> pinça amplia <b>no ponto entre os dedos</b> e arrasta junto; com <b>✋ Mover</b>, arraste para deslocar e <b>toque duas vezes</b> para ampliar no ponto tocado (de novo para ajustar). <b>◎ Centro</b> centraliza e <b>⛶ Ajustar</b> encaixa na tela.</p>
+ <p>1️⃣6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -1993,12 +2020,12 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
 /* v17: divisão do rascunho arrastável */
 (function(){
  const div=$("#scratchDivider"),block=$("#scratchBlock");if(!div||!block)return;
- const saved=parseInt(localStorage.getItem("jardel-notes-scratch-h")||"",10);
- if(saved>=240&&saved<=1400)document.documentElement.style.setProperty("--scratchH",saved+"px");
+ const savedR=parseFloat(localStorage.getItem("jardel-notes-scratch-ratio")||"");
+ if(savedR>=0.7&&savedR<=4.5)document.documentElement.style.setProperty("--scratchRatio",String(savedR));
  let drag=null;
  div.addEventListener("pointerdown",e=>{e.preventDefault();div.setPointerCapture(e.pointerId);drag={y:e.clientY,h:$("#sheetScratch").getBoundingClientRect().height}});
- div.addEventListener("pointermove",e=>{if(!drag)return;const h=Math.max(240,Math.min(1400,Math.round(drag.h+(e.clientY-drag.y))));document.documentElement.style.setProperty("--scratchH",h+"px");queueSideScroll()});
- const end=()=>{if(!drag)return;drag=null;const h=Math.round($("#sheetScratch").getBoundingClientRect().height);try{localStorage.setItem("jardel-notes-scratch-h",String(h))}catch(e){}toast("🧮 Altura do rascunho ajustada")};
+ div.addEventListener("pointermove",e=>{if(!drag)return;const sh=$("#sheetScratch"),w=sh.getBoundingClientRect().width||1100;const h=Math.max(180,Math.min(1400,drag.h+(e.clientY-drag.y)));document.documentElement.style.setProperty("--scratchRatio",String(Math.max(0.7,Math.min(4.5,w/h))));queueSideScroll()});
+ const end=()=>{if(!drag)return;drag=null;const r=$("#sheetScratch").getBoundingClientRect();try{localStorage.setItem("jardel-notes-scratch-ratio",String(r.width/Math.max(1,r.height)))}catch(e){}toast("🧮 Altura do rascunho ajustada")};
  div.addEventListener("pointerup",end);div.addEventListener("pointercancel",end);
 })();
 /* v17: sair da tela cheia do sistema sincroniza leitura/tela grande */
