@@ -70,6 +70,13 @@ h2.sec{font-size:20px;margin:20px 0 10px}
 .tool .ic{font-size:22px;line-height:1}
 .tool.sel{border-color:var(--orange);background:#fff7ed;color:var(--orange2)}
 .tool.beautify{min-width:132px;border-width:3px}.tool.beautify small{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.tool.beautify:not(.sel){opacity:.75}
+.eraserctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.eraserctl .elabel{font-weight:900;font-size:16px;color:var(--teal);white-space:nowrap}
+.eraserbtn{flex:0 0 auto;border:3px solid var(--orange);background:#fff7ed;color:var(--orange2);border-radius:16px;min-width:104px;min-height:56px;font-weight:900;font-size:16px;padding:6px 10px}
+.eraserbtn:disabled{opacity:.35}
+.eraserprev{flex:0 0 auto;border:3px dashed var(--orange2);background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+.erasersize{font-weight:900;font-size:15px;white-space:nowrap;min-width:74px;text-align:center}
 .swatch{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 .swatch.sel{box-shadow:0 0 0 4px var(--orange)}
 .tsep{flex:0 0 auto;width:2px;height:44px;background:var(--line);border-radius:2px}
@@ -109,7 +116,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
     <h2 class="sec" id="pagesTitle">Páginas</h2>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v4 — ajeitar desenho: linha reta, formas certinhas e traço suave</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v5 — borracha com tamanho e ajeitar desenho visível</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -163,6 +170,9 @@ let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
 let undoStack=[],redoStack=[];
 let selection=null,tempRect=null,moveArmed=false;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
+const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
+let eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,parseInt(localStorage.getItem("jardel-notes-eraser")||"1",10)||0));
+if(!localStorage.getItem("jardel-notes-eraser"))eraserIdx=1;
 let clipSel=null;try{clipSel=JSON.parse(localStorage.getItem("jardel-notes-clipboard")||"null")}catch(e){}
 const imgCache={};
 
@@ -313,7 +323,7 @@ async function drawBg(name){
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
  if(s.t==="text"){x.fillStyle=s.c;x.font="800 "+(s.size||44)+"px system-ui,Arial";x.fillText(s.text,s.pts[0][0],s.pts[0][1]);x.restore();return}
- if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.w*6}
+ if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
  else if(s.t==="marker"){x.globalAlpha=0.35;x.strokeStyle=s.c;x.lineWidth=s.w*5}
  else{x.strokeStyle=s.c;x.lineWidth=s.w}
  const p=s.pts;
@@ -626,8 +636,9 @@ for(const name of ["main","scratch"]){
    return;
   }
   pushUndo();
-  const w=tool==="eraser"?size*2:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
+  const w=tool==="eraser"?ERASER_SIZES[eraserIdx][0]:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
   drawing={t:tool==="line"?"pen":tool,c:color,w,pts:[p],line:tool==="line"};
+  if(tool==="eraser")drawing.ev=2;
   sheetStrokes(name).push(drawing);redrawInk(name);
  });
  canvas.addEventListener("pointermove",e=>{
@@ -721,8 +732,7 @@ $("#btnClearScratch").onclick=async()=>{
 const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
- +`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button>
-  <span class="tsep"></span>
+ +`<span class="tsep"></span>
   <button class="tool" id="tbUndo"><span class="ic">↩️</span>Desfazer</button>
   <button class="tool" id="tbRedo"><span class="ic">↪️</span>Refazer</button>
   <span class="tsep"></span>
@@ -730,14 +740,34 @@ function buildToolbar(){
   <button class="tool" id="tbZoomOut"><span class="ic">➖</span>Zoom</button>
   <button class="tool" id="tbZoomIn"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
   <button class="tool" id="tbMore"><span class="ic">☰</span>Mais</button>`;
- $("#colorRow").innerHTML=COLORS.map(c=>`<button class="swatch ${color===c?"sel":""}" data-color="${c}" style="background:${c}" aria-label="cor"></button>`).join("")
- +`<input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
- +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
- document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.")});
+ const beautifyBtn=`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button><span class="tsep"></span>`;
+ if(tool==="eraser"){
+  const [ew,el]=ERASER_SIZES[eraserIdx],pv=Math.round(22+eraserIdx*9);
+  $("#colorRow").innerHTML=beautifyBtn
+   +`<span class="eraserctl"><span class="elabel">🧽 Borracha:</span>`
+   +`<button class="eraserbtn" id="eraserMinus" ${eraserIdx===0?"disabled":""}>➖ Diminuir</button>`
+   +`<span class="eraserprev" id="eraserPrev" style="width:${pv}px;height:${pv}px" title="tamanho da borracha">🧽</span>`
+   +`<span class="erasersize" id="eraserSizeLabel">${el}</span>`
+   +`<button class="eraserbtn" id="eraserPlus" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button></span>`;
+ }else{
+  $("#colorRow").innerHTML=beautifyBtn
+   +COLORS.map(c=>`<button class="swatch ${color===c?"sel":""}" data-color="${c}" style="background:${c}" aria-label="cor"></button>`).join("")
+   +`<input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
+   +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
+ }
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar();
+  if(tool==="select")toast("Arraste o dedo em volta do rabisco para selecionar.");
+  if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.")});
  updateSelBar();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool==="eraser"||tool==="hand")tool="pen";buildToolbar()});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
- $("#customColor").oninput=e=>{color=e.target.value};
+ const cc=$("#customColor");if(cc)cc.oninput=e=>{color=e.target.value};
+ const setEraser=d=>{eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,eraserIdx+d));
+  localStorage.setItem("jardel-notes-eraser",String(eraserIdx));buildToolbar();
+  toast("🧽 Borracha: "+ERASER_SIZES[eraserIdx][1])};
+ const em=$("#eraserMinus"),ep=$("#eraserPlus");
+ if(em)em.onclick=()=>setEraser(-1);
+ if(ep)ep.onclick=()=>setEraser(1);
  $("#tbBeautify").onclick=()=>{beautify=!beautify;localStorage.setItem("jardel-notes-beautify",beautify?"1":"0");buildToolbar();
   toast(beautify?"✨ Ajeitar desenho LIGADO: linha torta fica reta e círculo/quadrado/seta ficam certinhos.":"Ajeitar desenho desligado: o traço fica do seu jeito.")};
  $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
@@ -850,11 +880,11 @@ $("#btnInstall").onclick=async()=>{
 $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣ Tire <b>print da questão</b> (no vídeo, no app ou na foto).</p>
  <p>2️⃣ Aqui, toque em <b>➕ Nova página → Print da galeria</b>.</p>
- <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga, <b>desfazer</b> volta atrás.</p>
+ <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga (com a borracha escolhida, use <b>➖ Diminuir</b> e <b>➕ Aumentar</b> embaixo para mudar o tamanho dela), <b>desfazer</b> volta atrás.</p>
  <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
  <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar. O botão <b>✋ Mover</b> arrasta a página.</p>
  <p>6️⃣ Para <b>mover um cálculo</b>: toque em <b>⬚ Selecionar</b>, arraste em volta do rabisco e use <b>Copiar</b>, <b>Mover</b> (arraste a caixa laranja), <b>Colar</b> em outra página ou <b>Apagar</b>. Para <b>aumentar/diminuir</b>: arraste as <b>bolinhas laranjas</b> dos cantos, faça <b>pinça com dois dedos dentro da caixa</b> ou use <b>➖ Diminuir / ➕ Aumentar</b>. <b>🎨 Cor</b> troca a cor do rabisco selecionado pela cor escolhida.</p>
- <p>7️⃣ Com <b>✨ Ajeitar desenho</b> ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque no botão para ligar/desligar.</p>
+ <p>7️⃣ O botão <b>✨ Ajeitar desenho</b> fica embaixo, à esquerda. Ligado, linha torta fica <b>reta</b>, círculo/quadrado/seta tortos viram <b>forma certinha</b> e a letra fica mais suave. Toque nele para ligar/desligar — ele mostra <b>Ligado</b> ou <b>Desligado</b>.</p>
  <p>8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
