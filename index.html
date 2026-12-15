@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Jardel Notes</title>
+<meta name="description" content="Caderno de estudos: coloque o print da questão, escreva e rabisque por cima, faça cálculos no rascunho e salve tudo no aparelho.">
+<meta name="theme-color" content="#07332f">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caderno">
+<style>
+:root{--teal:#07332f;--teal2:#0b4f47;--orange:#f97316;--orange2:#ea580c;--bg:#f4f1ea;--card:#fff;--ink:#14201e;--muted:#5b6b68;--line:#ddd5c7;--radius:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+/* ---------- HOME ---------- */
+header.top{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:18px 16px 14px;border-radius:0 0 24px 24px}
+header.top h1{margin:0;font-size:26px;line-height:1.15}
+header.top p{margin:6px 0 0;font-size:15px;opacity:.92}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 110px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-size:17px;font-weight:700;background:var(--orange);color:#fff;min-height:54px}
+.btn:active{background:var(--orange2)}
+.btn.ghost{background:#fff;color:var(--teal);border:2px solid var(--teal2)}
+.btn.soft{background:#e7efec;color:var(--teal)}
+.btn.danger{background:#dc2626}
+.btn.small{padding:10px 14px;font-size:15px;min-height:46px;border-radius:14px}
+h2.sec{font-size:20px;margin:20px 0 10px}
+.nbgrid{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.nbgrid::-webkit-scrollbar{display:none}
+.nb{flex:0 0 auto;border:3px solid transparent;border-radius:18px;padding:14px 16px;min-width:128px;text-align:left;color:#fff;font-size:17px;font-weight:800;min-height:74px}
+.nb small{display:block;font-weight:600;font-size:13px;opacity:.9;margin-top:4px}
+.nb.sel{border-color:#111;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nb.add{background:#fff;color:var(--teal);border:3px dashed var(--teal2)}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.pagecard{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);text-align:left;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.pagecard img{width:100%;height:190px;object-fit:cover;object-position:top;display:block;background:#fff}
+.pagecard .meta{padding:10px 12px}
+.pagecard .t{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagecard .d{color:var(--muted);font-size:13px;margin-top:2px}
+.empty{background:#fff;border:2px dashed var(--line);border-radius:var(--radius);padding:26px 18px;text-align:center;font-size:17px;line-height:1.5}
+.fabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:30}
+.fabbar .btn{flex:1;font-size:18px}
+.tip{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:14px}
+/* ---------- EDITOR ---------- */
+#editor{position:fixed;inset:0;background:#e9e4d8;display:flex;flex-direction:column;z-index:40}
+.edtop{background:var(--teal);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
+.edtop button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:12px;min-width:52px;min-height:52px;font-size:16px;font-weight:800;padding:6px 10px}
+.edtop .title{flex:1;min-width:0}
+.edtop .title b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edtop .title span{font-size:13px;opacity:.85}
+#viewport{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#zoomWrap{margin:0 auto;padding:10px}
+.sheet{background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);position:relative;overflow:hidden}
+.sheet.active{outline:4px solid var(--orange)}
+.sheet canvas{display:block;width:100%;height:auto;touch-action:none}
+.sheet canvas.ink{position:absolute;inset:0}
+.sheetlabel{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px;font-weight:800;font-size:16px;color:var(--teal)}
+.sheetlabel button{border:0;border-radius:12px;background:#fff;padding:10px 14px;font-size:15px;font-weight:800;color:#b91c1c;min-height:44px}
+.toolbar{background:#fff;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:41}
+.trow{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;align-items:center}
+.trow::-webkit-scrollbar{display:none}
+.tool{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:16px;min-width:72px;min-height:60px;padding:6px 8px;font-size:14px;font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tool .ic{font-size:22px;line-height:1}
+.tool.sel{border-color:var(--orange);background:#fff7ed;color:var(--orange2)}
+.swatch{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.swatch.sel{box-shadow:0 0 0 4px var(--orange)}
+.tsep{flex:0 0 auto;width:2px;height:44px;background:var(--line);border-radius:2px}
+.sizebtn{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:14px;min-width:52px;min-height:52px;font-weight:900;font-size:16px}
+.sizebtn.sel{border-color:var(--orange);background:#fff7ed}
+input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex:0 0 auto}
+/* ---------- MODAL / TOAST ---------- */
+#modalBack{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+#modal{background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:560px;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+#modal h3{margin:0 0 8px;font-size:21px}
+#modal p{font-size:16px;line-height:1.45;color:var(--muted)}
+#modal input[type=text]{width:100%;font-size:18px;padding:14px;border:2px solid var(--line);border-radius:14px;margin:8px 0}
+.menuitem{display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:#f7f5f0;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:800;margin:8px 0;min-height:62px}
+.menuitem small{display:block;font-size:14px;color:var(--muted);font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:#111;color:#fff;padding:13px 20px;border-radius:999px;font-size:16px;font-weight:700;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.ver{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <header class="top">
+    <h1>📒 Jardel Notes</h1>
+    <p>Coloque o print da questão, rabisque por cima e faça as contas no rascunho.</p>
+  </header>
+  <div class="wrap">
+    <div class="row">
+      <button class="btn ghost" id="btnInstall">📲 Instalar no celular</button>
+      <button class="btn soft" id="btnHelp">❓ Como usar</button>
+    </div>
+    <h2 class="sec">Meus cadernos (por matéria)</h2>
+    <div class="nbgrid" id="nbGrid"></div>
+    <h2 class="sec" id="pagesTitle">Páginas</h2>
+    <div class="pages" id="pagesGrid"></div>
+    <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v1</div>
+  </div>
+  <div class="fabbar">
+    <button class="btn" id="btnNewPage">➕ Nova página</button>
+  </div>
+</div>
+
+<div id="editor" class="hidden">
+  <div class="edtop">
+    <button id="btnBack">‹ Voltar</button>
+    <div class="title"><b id="edTitle">Página</b><span id="saveState">Salvo ✓</span></div>
+    <button id="btnRename">✏️ Nome</button>
+    <button id="btnShareTop">↗ Enviar</button>
+  </div>
+  <div id="viewport">
+    <div id="zoomWrap">
+      <div class="sheetlabel"><span>📄 Questão</span></div>
+      <div class="sheet" id="sheetMain">
+        <canvas id="bgMain"></canvas>
+        <canvas id="inkMain" class="ink"></canvas>
+      </div>
+      <div id="scratchBlock">
+        <div class="sheetlabel"><span>🧮 Rascunho / cálculos</span><button id="btnClearScratch">Apagar rascunho</button></div>
+        <div class="sheet" id="sheetScratch">
+          <canvas id="bgScratch"></canvas>
+          <canvas id="inkScratch" class="ink"></canvas>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="trow" id="toolRow"></div>
+    <div class="trow" id="colorRow"></div>
+  </div>
+</div>
+
+<input type="file" id="fileGallery" accept="image/*" class="hidden">
+<input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden">
+<div id="modalBack" class="hidden"><div id="modal"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const W=1100, SCRATCH_H=760;
+const COLORS=["#111827","#dc2626","#2563eb","#059669","#f97316","#7c3aed","#db2777","#92400e"];
+const NB_COLORS=["#0b4f47","#b45309","#1d4ed8","#be185d","#6d28d9","#047857","#b91c1c","#334155"];
+let notebooks=[],pages=[],curNb=null,cur=null;
+let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main";
+let undoStack=[],redoStack=[];
+const imgCache={};
+
+/* ---------------- IndexedDB ---------------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("jardel-caderno-estudos",1);
+ r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("notebooks",{keyPath:"id"});d.createObjectStore("pages",{keyPath:"id"})};
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function store(name,mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(name,mode);const s=t.objectStore(name);const q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const dbAll=n=>store(n,"readonly",s=>s.getAll());
+const dbPut=(n,v)=>store(n,"readwrite",s=>s.put(v));
+const dbDel=(n,id)=>store(n,"readwrite",s=>s.delete(id));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------------- UI helpers ---------------- */
+let toastT=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2600)}
+function modal(html){$("#modal").innerHTML=html;$("#modalBack").classList.remove("hidden")}
+function closeModal(){$("#modalBack").classList.add("hidden")}
+$("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()});
+function askText(title,label,value,okLabel){return new Promise(res=>{modal(`<h3>${title}</h3><p>${label}</p><input type="text" id="mInput" value="${(value||"").replace(/"/g,"&quot;")}"><div class="row"><button class="btn" id="mOk" style="flex:1">${okLabel||"Salvar"}</button><button class="btn soft" id="mCancel">Cancelar</button></div>`);
+ const i=$("#mInput");i.focus();i.select();
+ $("#mOk").onclick=()=>{const v=i.value.trim();closeModal();res(v||null)};
+ $("#mCancel").onclick=()=>{closeModal();res(null)};})}
+function askConfirm(title,text,okLabel){return new Promise(res=>{modal(`<h3>${title}</h3><p>${text}</p><div class="row"><button class="btn danger" id="mOk" style="flex:1">${okLabel||"Sim, apagar"}</button><button class="btn soft" id="mCancel">Cancelar</button></div>`);
+ $("#mOk").onclick=()=>{closeModal();res(true)};$("#mCancel").onclick=()=>{closeModal();res(false)};})}
+const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate=t=>new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+
+/* ---------------- Seed / load ---------------- */
+async function loadAll(){
+ notebooks=await dbAll("notebooks");pages=await dbAll("pages");
+ if(!notebooks.length){
+  const seed=[["Matemática",0],["Português",2],["Enfermagem",5],["PRF Administrativo",3],["Geral",7]];
+  for(const [name,ci] of seed){const nb={id:uid(),name,color:NB_COLORS[ci],created:Date.now()};notebooks.push(nb);await dbPut("notebooks",nb)}
+ }
+ notebooks.sort((a,b)=>a.created-b.created);
+ curNb=localStorage.getItem("caderno-cur-nb");
+ if(!notebooks.find(n=>n.id===curNb))curNb=notebooks[0].id;
+ renderHome();
+}
+function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>b.updated-a.updated)}
+function renderHome(){
+ $("#nbGrid").innerHTML=notebooks.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join("")
+  +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
+ document.querySelectorAll("[data-nb]").forEach(b=>{
+  b.onclick=()=>{curNb=b.dataset.nb;localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
+  let timer=null;
+  b.addEventListener("pointerdown",()=>{timer=setTimeout(()=>nbOptions(b.dataset.nb),650)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
+  b.addEventListener("contextmenu",e=>{e.preventDefault();nbOptions(b.dataset.nb)});
+ });
+ $("#nbAdd").onclick=async()=>{const name=await askText("Novo caderno","Nome da matéria (ex.: Direito, Informática):","","Criar caderno");
+  if(!name)return;const nb={id:uid(),name,color:NB_COLORS[notebooks.length%NB_COLORS.length],created:Date.now()};
+  notebooks.push(nb);await dbPut("notebooks",nb);curNb=nb.id;localStorage.setItem("caderno-cur-nb",curNb);renderHome();toast("Caderno criado ✓")};
+ const nb=notebooks.find(n=>n.id===curNb);
+ $("#pagesTitle").textContent="Páginas de "+(nb?nb.name:"");
+ const list=nbPages(curNb);
+ $("#pagesGrid").innerHTML=list.length?list.map(p=>`<button class="pagecard" data-page="${p.id}">${p.thumb?`<img src="${p.thumb}" alt="">`:`<div style="height:190px;background:#fff"></div>`}<div class="meta"><div class="t">${esc(p.title)}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
+  :`<div class="empty" style="grid-column:1/-1">Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão.</div>`;
+ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>openPage(b.dataset.page));
+}
+async function nbOptions(id){
+ const nb=notebooks.find(n=>n.id===id);if(!nb)return;
+ modal(`<h3>${esc(nb.name)}</h3>
+ <button class="menuitem" id="nbRename">✏️ Renomear caderno</button>
+ <button class="menuitem" id="nbDelete">🗑️ Apagar caderno<small>apaga também as páginas dele</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#nbRename").onclick=async()=>{closeModal();const name=await askText("Renomear caderno","Novo nome:",nb.name);if(name){nb.name=name;await dbPut("notebooks",nb);renderHome()}};
+ $("#nbDelete").onclick=async()=>{closeModal();if(notebooks.length===1){toast("Precisa ter pelo menos um caderno");return}
+  if(await askConfirm("Apagar caderno?","O caderno <b>"+esc(nb.name)+"</b> e todas as páginas dele serão apagados deste aparelho.")){
+   for(const p of nbPages(id)){await dbDel("pages",p.id)}pages=pages.filter(p=>p.nb!==id);
+   notebooks=notebooks.filter(n=>n.id!==id);await dbDel("notebooks",id);curNb=notebooks[0].id;renderHome();toast("Caderno apagado")}};
+}
+/* ---------------- New page ---------------- */
+function newPageMenu(){
+ modal(`<h3>Nova página</h3><p>Como você quer começar?</p>
+ <button class="menuitem" id="npGallery">🖼️ Print da galeria<small>escolher a imagem da questão</small></button>
+ <button class="menuitem" id="npCamera">📷 Tirar foto<small>fotografar a questão agora</small></button>
+ <button class="menuitem" id="npPaste">📋 Colar imagem<small>depois de copiar o print, toque aqui e cole</small></button>
+ <button class="menuitem" id="npLines">📝 Folha pautada<small>para escrever e fazer contas</small></button>
+ <button class="menuitem" id="npGrid">▦ Folha quadriculada<small>boa para matemática</small></button>
+ <button class="menuitem" id="npBlank">⬜ Folha lisa</button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ $("#npGallery").onclick=()=>{closeModal();$("#fileGallery").click()};
+ $("#npCamera").onclick=()=>{closeModal();$("#fileCamera").click()};
+ $("#npPaste").onclick=async()=>{closeModal();
+  try{const items=await navigator.clipboard.read();
+   for(const it of items){const t=it.types.find(x=>x.startsWith("image/"));if(t){const blob=await it.getType(t);return createImagePage(blob)}}
+   toast("Nenhuma imagem copiada. Copie o print e tente de novo.");
+  }catch(e){toast("Toque e segure aqui e escolha Colar, ou use Print da galeria.")}};
+ $("#npLines").onclick=()=>{closeModal();createBlankPage("pautado")};
+ $("#npGrid").onclick=()=>{closeModal();createBlankPage("quadriculado")};
+ $("#npBlank").onclick=()=>{closeModal();createBlankPage("liso")};
+}
+$("#btnNewPage").onclick=newPageMenu;
+async function handleFile(input){const f=input.files&&input.files[0];input.value="";if(f)createImagePage(f)}
+$("#fileGallery").addEventListener("change",e=>handleFile(e.target));
+$("#fileCamera").addEventListener("change",e=>handleFile(e.target));
+document.addEventListener("paste",e=>{
+ const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith("image/"));
+ if(!item)return;e.preventDefault();createImagePage(item.getAsFile());
+});
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("image/"));if(f)createImagePage(f)});
+
+function compressImage(blob){return new Promise((res,rej)=>{
+ const url=URL.createObjectURL(blob);const img=new Image();
+ img.onload=()=>{const maxW=1400;const scale=Math.min(1,maxW/img.naturalWidth);
+  const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale);
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+  URL.revokeObjectURL(url);res({data:c.toDataURL("image/jpeg",0.85),w,h})};
+ img.onerror=rej;img.src=url;})}
+async function createImagePage(blob){
+ try{toast("Colocando o print…");const im=await compressImage(blob);
+  const h=Math.max(620,Math.min(2100,Math.round(W*im.h/im.w)));
+  const p={id:uid(),nb:curNb,title:"Questão "+new Date().toLocaleDateString("pt-BR"),bg:"imagem",img:im.data,w:W,h,strokes:[],scratch:[],scratchOn:true,created:Date.now(),updated:Date.now(),thumb:""};
+  pages.push(p);await dbPut("pages",p);openPage(p.id);
+ }catch(e){toast("Não consegui abrir essa imagem. Tente outra.")}
+}
+async function createBlankPage(bg){
+ const p={id:uid(),nb:curNb,title:"Folha "+new Date().toLocaleDateString("pt-BR"),bg,img:"",w:W,h:1414,strokes:[],scratch:[],scratchOn:true,created:Date.now(),updated:Date.now(),thumb:""};
+ pages.push(p);await dbPut("pages",p);openPage(p.id);
+}
+
+/* ---------------- Editor ---------------- */
+const sheets={
+ main:{bg:$("#bgMain"),ink:$("#inkMain"),wrap:$("#sheetMain")},
+ scratch:{bg:$("#bgScratch"),ink:$("#inkScratch"),wrap:$("#sheetScratch")}
+};
+function pageH(){return cur?cur.h:1414}
+function sheetH(name){return name==="main"?pageH():SCRATCH_H}
+function sheetStrokes(name){return name==="main"?cur.strokes:cur.scratch}
+function loadImg(src){return new Promise(res=>{if(imgCache[src])return res(imgCache[src]);
+ const i=new Image();i.onload=()=>{imgCache[src]=i;res(i)};i.onerror=()=>res(null);i.src=src})}
+async function drawBg(name){
+ const c=sheets[name].bg;c.width=W;c.height=sheetH(name);const x=c.getContext("2d");
+ x.fillStyle="#ffffff";x.fillRect(0,0,W,c.height);
+ if(name==="main"&&cur.bg==="imagem"&&cur.img){const im=await loadImg(cur.img);if(im)x.drawImage(im,0,0,W,c.height);return}
+ const kind=name==="scratch"?"quadriculado":cur.bg;
+ if(kind==="pautado"){x.strokeStyle="#bcd3e8";x.lineWidth=2;
+  for(let y=90;y<c.height;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}
+  x.strokeStyle="#f3b8b8";x.beginPath();x.moveTo(84,0);x.lineTo(84,c.height);x.stroke()}
+ if(kind==="quadriculado"){x.strokeStyle="#d7e3ee";x.lineWidth=2;
+  for(let gx=0;gx<=W;gx+=55){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,c.height);x.stroke()}
+  for(let gy=0;gy<=c.height;gy+=55){x.beginPath();x.moveTo(0,gy);x.lineTo(W,gy);x.stroke()}}
+}
+function drawStroke(x,s){
+ x.save();x.lineCap="round";x.lineJoin="round";
+ if(s.t==="text"){x.fillStyle=s.c;x.font="800 "+(s.size||44)+"px system-ui,Arial";x.fillText(s.text,s.pts[0][0],s.pts[0][1]);x.restore();return}
+ if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.w*6}
+ else if(s.t==="marker"){x.globalAlpha=0.35;x.strokeStyle=s.c;x.lineWidth=s.w*5}
+ else{x.strokeStyle=s.c;x.lineWidth=s.w}
+ const p=s.pts;
+ x.beginPath();
+ if(p.length===1){x.moveTo(p[0][0],p[0][1]);x.lineTo(p[0][0]+0.1,p[0][1]+0.1)}
+ else{x.moveTo(p[0][0],p[0][1]);
+  for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;x.quadraticCurveTo(p[i][0],p[i][1],mx,my)}
+  x.lineTo(p[p.length-1][0],p[p.length-1][1])}
+ x.stroke();x.restore();
+}
+function redrawInk(name){
+ const c=sheets[name].ink;c.width=W;c.height=sheetH(name);const x=c.getContext("2d");
+ x.clearRect(0,0,W,c.height);
+ for(const s of sheetStrokes(name))drawStroke(x,s);
+}
+async function openPage(id){
+ cur=pages.find(p=>p.id===id);if(!cur)return;
+ undoStack=[];redoStack=[];zoom=1;applyZoom();activeSheet="main";
+ $("#edTitle").textContent=cur.title;$("#saveState").textContent="Salvo ✓";
+ $("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);
+ $("#home").classList.add("hidden");$("#editor").classList.remove("hidden");
+ await drawBg("main");await drawBg("scratch");redrawInk("main");redrawInk("scratch");
+ markActive();buildToolbar();$("#viewport").scrollTop=0;
+}
+function closeEditor(){saveNow(true);cur=null;$("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome()}
+$("#btnBack").onclick=closeEditor;
+$("#btnRename").onclick=async()=>{const name=await askText("Nome da página","Ex.: Questão 12 — porcentagem",cur.title);
+ if(name){cur.title=name;$("#edTitle").textContent=name;scheduleSave()}};
+function markActive(){sheets.main.wrap.classList.toggle("active",activeSheet==="main");sheets.scratch.wrap.classList.toggle("active",activeSheet==="scratch")}
+
+/* autosave + thumbnail */
+let saveT=null;
+function scheduleSave(){$("#saveState").textContent="Salvando…";clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),600)}
+async function makeThumb(p){
+ try{const c=await compositeCanvas(320,p);return c.toDataURL("image/jpeg",0.65)}catch(e){return (p&&p.thumb)||""}
+}
+async function saveNow(force){
+ const p=cur;if(!p)return;p.updated=Date.now();
+ p.thumb=await makeThumb(p);
+ await dbPut("pages",p);
+ const i=pages.findIndex(x=>x.id===p.id);if(i>=0)pages[i]=p;
+ $("#saveState").textContent="Salvo ✓ "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+}
+
+/* ---------------- Drawing / pinch / pan ---------------- */
+function pos(e,canvas){const r=canvas.getBoundingClientRect();
+ return [ (e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*canvas.height ]}
+for(const name of ["main","scratch"]){
+ const canvas=sheets[name].ink;const pointers=new Map();
+ let drawing=null,pinch=null,panning=null;
+ canvas.addEventListener("pointerdown",async e=>{
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  activeSheet=name;markActive();
+  if(pointers.size===2){
+   if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null;redrawInk(name)}
+   const pts=[...pointers.values()];
+   pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom,cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2,
+          sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};
+   return;
+  }
+  if(tool==="hand"){panning={x:e.clientX,y:e.clientY,sl:$("#viewport").scrollLeft,st:$("#viewport").scrollTop};return}
+  const p=pos(e,canvas);
+  if(tool==="text"){
+   const text=await askText("Escrever texto","Digite e toque em Colocar. Ele entra onde você tocou.","","Colocar");
+   if(text){pushUndo();sheetStrokes(name).push({t:"text",c:color,size:26+size*5,pts:[p],text});redrawInk(name);scheduleSave()}
+   return;
+  }
+  pushUndo();
+  const w=tool==="eraser"?size*2:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
+  drawing={t:tool==="line"?"pen":tool,c:color,w,pts:[p],line:tool==="line"};
+  sheetStrokes(name).push(drawing);redrawInk(name);
+ });
+ canvas.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){
+   const pts=[...pointers.values()];
+   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   const nz=Math.max(1,Math.min(4,pinch.zoom*d/Math.max(1,pinch.d)));
+   const vp=$("#viewport"),r=vp.getBoundingClientRect();
+   const cx=pinch.cx-r.left,cy=pinch.cy-r.top,k=nz/zoom;
+   zoom=nz;applyZoom();
+   vp.scrollLeft=(pinch.sl+cx)*k-cx;vp.scrollTop=(pinch.st+cy)*k-cy;
+   return;
+  }
+  if(panning){$("#viewport").scrollLeft=panning.sl-(e.clientX-panning.x);$("#viewport").scrollTop=panning.st-(e.clientY-panning.y);return}
+  if(!drawing)return;
+  const p=pos(e,canvas);
+  if(drawing.line){drawing.pts=[drawing.pts[0],p]}
+  else{const last=drawing.pts[drawing.pts.length-1];
+   if(Math.hypot(p[0]-last[0],p[1]-last[1])<2.5)return;
+   drawing.pts.push(p)}
+  redrawInk(name);
+ });
+ const end=e=>{
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)pinch=null;
+  if(panning&&pointers.size===0)panning=null;
+  if(drawing&&pointers.size===0){drawing=null;scheduleSave()}
+ };
+ canvas.addEventListener("pointerup",end);
+ canvas.addEventListener("pointercancel",end);
+}
+function applyZoom(){$("#zoomWrap").style.width=(zoom*100)+"%";const z=$("#zoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%"}
+function pushUndo(){
+ undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));
+ if(undoStack.length>60)undoStack.shift();redoStack=[];
+}
+function restoreState(json){const o=JSON.parse(json);cur.strokes=o.s;cur.scratch=o.r;redrawInk("main");redrawInk("scratch");scheduleSave()}
+function doUndo(){if(!undoStack.length){toast("Nada para desfazer");return}
+ redoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));restoreState(undoStack.pop())}
+function doRedo(){if(!redoStack.length){toast("Nada para refazer");return}
+ undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));restoreState(redoStack.pop())}
+$("#btnClearScratch").onclick=async()=>{
+ if(!cur.scratch.length){toast("Rascunho já está limpo");return}
+ if(await askConfirm("Apagar o rascunho?","Só o rascunho/cálculos. A questão e os rabiscos nela ficam.")){
+  pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
+
+/* ---------------- Toolbar ---------------- */
+const TOOLS=[["pen","✏️","Caneta"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["text","🔤","Texto"],["hand","✋","Mover"]];
+function buildToolbar(){
+ $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
+ +`<span class="tsep"></span>
+  <button class="tool" id="tbUndo"><span class="ic">↩️</span>Desfazer</button>
+  <button class="tool" id="tbRedo"><span class="ic">↪️</span>Refazer</button>
+  <span class="tsep"></span>
+  <button class="tool ${cur&&cur.scratchOn?"sel":""}" id="tbScratch"><span class="ic">🧮</span>Rascunho</button>
+  <button class="tool" id="tbZoomOut"><span class="ic">➖</span>Zoom</button>
+  <button class="tool" id="tbZoomIn"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
+  <button class="tool" id="tbMore"><span class="ic">☰</span>Mais</button>`;
+ $("#colorRow").innerHTML=COLORS.map(c=>`<button class="swatch ${color===c?"sel":""}" data-color="${c}" style="background:${c}" aria-label="cor"></button>`).join("")
+ +`<input type="color" id="customColor" value="${color}" title="Outra cor"><span class="tsep"></span>`
+ +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;buildToolbar()});
+ document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool==="eraser"||tool==="hand")tool="pen";buildToolbar()});
+ document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
+ $("#customColor").oninput=e=>{color=e.target.value};
+ $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
+ $("#tbScratch").onclick=()=>{cur.scratchOn=!cur.scratchOn;$("#scratchBlock").classList.toggle("hidden",!cur.scratchOn);buildToolbar();scheduleSave();
+  if(cur.scratchOn)setTimeout(()=>$("#scratchBlock").scrollIntoView({behavior:"smooth"}),80)};
+ $("#tbZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.3);applyZoom()};
+ $("#tbZoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.3);applyZoom()};
+ $("#tbMore").onclick=moreMenu;
+}
+function moreMenu(){
+ modal(`<h3>Mais opções</h3>
+ <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
+ <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
+ <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
+ <button class="menuitem" id="mDup">📄 Duplicar página</button>
+ <button class="menuitem" id="mMove">📚 Mover para outro caderno</button>
+ <button class="menuitem" id="mClearMain">🧹 Limpar rabiscos da questão<small>mantém o print/folha</small></button>
+ <button class="menuitem" id="mDelete">🗑️ Apagar esta página</button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#mShare").onclick=()=>{closeModal();sharePage()};
+ $("#mPng").onclick=()=>{closeModal();downloadPng()};
+ $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
+ $("#mDup").onclick=async()=>{closeModal();const copy=JSON.parse(JSON.stringify(cur));
+  copy.id=uid();copy.title=cur.title+" (cópia)";copy.created=Date.now();copy.updated=Date.now();
+  pages.push(copy);await dbPut("pages",copy);toast("Página duplicada ✓");openPage(copy.id)};
+ $("#mMove").onclick=()=>{modal(`<h3>Mover para qual caderno?</h3>`+notebooks.map(n=>`<button class="menuitem" data-move="${n.id}">📒 ${esc(n.name)}</button>`).join("")
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+  document.querySelectorAll("[data-move]").forEach(b=>b.onclick=async()=>{cur.nb=b.dataset.move;closeModal();await saveNow();toast("Página movida ✓")})};
+ $("#mClearMain").onclick=async()=>{closeModal();
+  if(await askConfirm("Limpar rabiscos?","Apaga só o que você escreveu na questão. O print continua.")){
+   pushUndo();cur.strokes=[];redrawInk("main");scheduleSave()}};
+ $("#mDelete").onclick=async()=>{closeModal();
+  if(await askConfirm("Apagar esta página?","Ela sai deste aparelho e não volta.")){
+   await dbDel("pages",cur.id);pages=pages.filter(p=>p.id!==cur.id);cur=null;
+   $("#editor").classList.add("hidden");$("#home").classList.remove("hidden");renderHome();toast("Página apagada")}};
+}
+
+/* ---------------- Export ---------------- */
+async function compositeCanvas(targetW,page){
+ const pg=page||cur;
+ const scale=(targetW||W)/W;
+ const totalH=pg.h+(pg.scratchOn?SCRATCH_H+70:0);
+ const c=document.createElement("canvas");c.width=Math.round(W*scale);c.height=Math.round(totalH*scale);
+ const x=c.getContext("2d");x.scale(scale,scale);x.fillStyle="#fff";x.fillRect(0,0,W,totalH);
+ const keep=cur;cur=pg;await drawBg("main");x.drawImage(sheets.main.bg,0,0);
+ for(const s of pg.strokes)drawStroke(x,s);
+ if(pg.scratchOn){const y0=pg.h+70;
+  x.fillStyle="#07332f";x.font="800 40px system-ui,Arial";x.fillText("Rascunho / cálculos",24,pg.h+48);
+  await drawBg("scratch");x.drawImage(sheets.scratch.bg,0,y0);
+  x.save();x.translate(0,y0);for(const s of pg.scratch)drawStroke(x,s);x.restore()}
+ cur=keep;
+ return c;
+}
+function fileName(ext){return (cur.title||"pagina").replace(/[^\wÀ-ÿ -]/g,"").trim().replace(/\s+/g,"-")+"."+ext}
+function downloadBlob(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function sharePage(){
+ const c=await compositeCanvas(W);
+ c.toBlob(async blob=>{
+  const file=new File([blob],fileName("png"),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:cur.title});return}catch(e){if(e.name==="AbortError")return}
+  }
+  downloadBlob(blob,fileName("png"));
+  toast("Imagem baixada. Abra a galeria/downloads para encaminhar.");
+ },"image/png");
+}
+$("#btnShareTop").onclick=sharePage;
+async function downloadPng(){const c=await compositeCanvas(W);c.toBlob(b=>{downloadBlob(b,fileName("png"));toast("Imagem baixada ✓")},"image/png")}
+async function downloadPdf(){
+ const c=await compositeCanvas(W);
+ const jpeg=c.toDataURL("image/jpeg",0.88).split(",")[1];
+ const bin=atob(jpeg);const imgBytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)imgBytes[i]=bin.charCodeAt(i);
+ const pw=595,ph=Math.round(pw*c.height/c.width);
+ const enc=s=>new TextEncoder().encode(s);
+ const parts=[];let len=0;const offsets=[];
+ const push=b=>{parts.push(b);len+=b.length};
+ push(enc("%PDF-1.4\n"));
+ const obj=(n,body)=>{offsets[n]=len;push(enc(n+" 0 obj\n"));push(body);push(enc("\nendobj\n"))};
+ obj(1,enc("<< /Type /Catalog /Pages 2 0 R >>"));
+ obj(2,enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+ obj(3,enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+ offsets[4]=len;push(enc(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`));
+ push(imgBytes);push(enc("\nendstream\nendobj\n"));
+ const content=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+ obj(5,enc(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+ const xref=len;
+ let tail="xref\n0 6\n0000000000 65535 f \n";
+ for(let i=1;i<=5;i++)tail+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ tail+=`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+ push(enc(tail));
+ downloadBlob(new Blob(parts,{type:"application/pdf"}),fileName("pdf"));
+ toast("PDF baixado ✓");
+}
+
+/* ---------------- Install / help ---------------- */
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});
+$("#btnInstall").onclick=async()=>{
+ if(installPrompt){installPrompt.prompt();const r=await installPrompt.userChoice;installPrompt=null;
+  if(r.outcome==="accepted")toast("Instalando… o ícone vai aparecer na tela inicial ✓");return}
+ modal(`<h3>Instalar no celular</h3>
+ <p><b>Android (Chrome):</b> toque nos três pontinhos ⋮ do navegador → <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</p>
+ <p><b>iPhone (Safari):</b> toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</p>
+ <p>Depois é só abrir pelo ícone, igual a um aplicativo. Suas páginas ficam salvas no aparelho.</p>
+ <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
+};
+$("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
+ <p>1️⃣ Tire <b>print da questão</b> (no vídeo, no app ou na foto).</p>
+ <p>2️⃣ Aqui, toque em <b>➕ Nova página → Print da galeria</b>.</p>
+ <p>3️⃣ Escolha a <b>caneta</b> e rabisque por cima da questão com o dedo. <b>Marca-texto</b> destaca, <b>borracha</b> apaga, <b>desfazer</b> volta atrás.</p>
+ <p>4️⃣ Faça as contas no <b>🧮 Rascunho</b>, logo abaixo da questão.</p>
+ <p>5️⃣ <b>Dois dedos</b> na tela dão zoom sem riscar. O botão <b>✋ Mover</b> arrasta a página.</p>
+ <p>6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
+
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+loadAll().catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
+
+</script>
+</body>
+</html>
