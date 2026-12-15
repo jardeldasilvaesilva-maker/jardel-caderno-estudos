@@ -255,6 +255,107 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 .audiomark{display:flex;width:100%;justify-content:space-between;gap:10px;text-align:left;background:#f2f2f7;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:800;margin:8px 0}
 .recDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#dc2626;animation:recpulse 1s infinite}
 @keyframes recpulse{50%{opacity:.25}}
+
+/* ---------- v16 menor possível: documento manda, barras finas translúcidas ---------- */
+#editor{background:#cfcfd8}
+#vpWrap{position:absolute;inset:0;flex:none}
+#zoomWrap{padding:74px 5px 62px}
+#zoomWrap>.sheetlabel:first-child{display:none}
+.sheetlabel{margin:8px 2px 3px;font-size:12px;min-height:24px}
+.sheetlabel button{min-height:28px;padding:4px 9px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.82)}
+.sheet{box-shadow:0 8px 24px rgba(20,20,40,.18)}
+.edtop,.tabbar,.pagenav,.toolbar{position:absolute;left:5px;right:5px;z-index:48;transition:transform .2s ease,opacity .2s ease;background:rgba(250,250,252,.72);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);border:1px solid rgba(255,255,255,.78);box-shadow:0 5px 18px rgba(20,20,40,.14)}
+.edtop{top:calc(4px + env(safe-area-inset-top));height:36px;padding:3px 5px;border-radius:14px;gap:4px}
+.edtop button{min-width:36px;min-height:30px;height:30px;padding:2px 7px;border-radius:10px;font-size:15px;box-shadow:none}
+.edtop button .lbl{display:none}
+.edtop .title{display:flex;align-items:baseline;gap:6px}
+.edtop .title b{font-size:13px;line-height:1.1}
+.edtop .title span{font-size:10px;white-space:nowrap}
+.tabbar{top:calc(43px + env(safe-area-inset-top));right:196px;height:30px;padding:2px 3px;border-radius:12px;gap:3px;overflow-x:auto;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbtn{max-width:104px;min-height:25px;height:25px;padding:2px 7px;border-radius:9px;font-size:11px}
+.tabclose{width:25px;height:25px;border-radius:9px;font-size:14px}
+.newtab{min-height:25px;height:25px;padding:2px 7px;border-radius:9px;font-size:11px}
+.pagenav{top:calc(43px + env(safe-area-inset-top));left:auto;width:186px;height:30px;padding:2px 3px;border-radius:12px;gap:3px}
+.pagenav button{flex:0 0 29px;min-height:25px;height:25px;padding:1px;border-radius:9px;font-size:14px;box-shadow:none}
+.pagenav button.scrollbtn{flex-basis:29px;font-size:14px}
+.pagenav .pagepos{flex:1;min-width:42px;padding:3px 2px;font-size:12px;background:transparent}
+.toolbar{bottom:calc(4px + env(safe-area-inset-bottom));height:50px;margin:0;padding:3px 4px;border-radius:16px;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;align-items:center}
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar .trow{flex:0 0 auto;overflow:visible;padding:0;gap:3px}
+#selRow{order:0}#colorRow{order:1}#toolRow{order:2}
+.tool{min-width:49px;min-height:43px;height:43px;padding:2px 3px;border-radius:12px;font-size:9px;line-height:1.05;gap:1px}
+.tool .ic{font-size:19px}
+.tool.beautify{min-width:46px;border-width:2px;font-size:0}
+.tool.beautify:after{content:"Ajeitar";font-size:9px;font-weight:800}
+.tool.beautify small{display:none}
+.tsep{height:30px}
+.pentray{gap:2px;padding:3px 4px;border-radius:13px;align-items:center}
+.traylabel{display:none}
+.penbtn{width:29px;min-height:39px;height:39px;padding:2px 1px;border-width:2px;border-radius:9px;font-size:0}
+.penbody{width:15px;height:27px;border-radius:5px 5px 2px 2px}
+.penbody:after{bottom:-8px;border-left-width:6px;border-right-width:6px;border-top-width:9px}
+.penbody.markerpen{width:20px;height:24px}
+.penbody.markerpen:after{bottom:-7px;border-left-width:8px;border-right-width:8px}
+input[type=color]{width:34px;height:38px}
+.sizebtn{min-width:34px;min-height:38px;height:38px;padding:2px;border-radius:10px;font-size:13px}
+.selbtn{min-width:auto;min-height:40px;height:40px;padding:4px 9px;border-radius:12px;font-size:13px}
+.eraserctl{gap:4px}.eraserctl .elabel{display:none}
+.eraserbtn{min-width:40px;width:40px;min-height:40px;height:40px;padding:2px;border-radius:12px;font-size:17px;overflow:hidden;white-space:nowrap}
+.eraserprev{max-width:36px;max-height:36px;font-size:14px}
+.erasersize{min-width:48px;font-size:12px}
+.chromeHandle{position:absolute;left:50%;transform:translateX(-50%);z-index:49;width:56px;height:17px;border:1px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(10,79,71,.48);color:#fff;font-size:12px;font-weight:900;line-height:1;padding:0;opacity:.72;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+.chromeHandle:active{opacity:1;background:rgba(249,115,22,.92)}
+#chromeTop{top:calc(74px + env(safe-area-inset-top))}
+#chromeBottom{bottom:calc(55px + env(safe-area-inset-bottom))}
+#editor.hide-top .edtop,#editor.hide-top .tabbar,#editor.hide-top .pagenav{transform:translateY(calc(-100% - 90px));opacity:0;pointer-events:none}
+#editor.hide-top #chromeTop{top:calc(2px + env(safe-area-inset-top))}
+#editor.hide-bottom .toolbar{transform:translateY(calc(100% + 14px));opacity:0;pointer-events:none}
+#editor.hide-bottom #chromeBottom{bottom:calc(2px + env(safe-area-inset-bottom))}
+#editor.drawing .edtop,#editor.drawing .tabbar,#editor.drawing .pagenav,#editor.drawing .toolbar,#editor.drawing .chromeHandle{opacity:.16}
+#sideScroll{top:78px;bottom:60px;right:0;width:22px}
+#editor.hide-top #sideScroll{top:22px}
+#editor.hide-bottom #sideScroll{bottom:22px}
+#editor.full .chromeHandle,#editor.reading .chromeHandle{display:none}
+#editor.full #vpWrap{position:absolute;inset:0}
+#editor.full #zoomWrap{padding:2px}
+#toast{bottom:66px}
+#pomoChip{bottom:calc(62px + env(safe-area-inset-bottom));padding:8px 12px;font-size:15px}
+@media(min-width:760px){.toolbar{width:auto;margin:0}.tabbar{right:330px}.pagenav{width:320px}.pagenav button{flex:1}.pagenav .pagepos{flex:0 0 64px}}
+@media(max-width:430px){.tabbar{right:172px}.pagenav{width:162px}.pagenav button,.pagenav button.scrollbtn{flex-basis:26px}.edtop .title span{display:none}}
+
+/* v16b: TODAS as ferramentas na lateral com rolagem, ícones pequenos translúcidos */
+#zoomWrap{padding:74px 5px 8px 54px}
+#editor.hide-top #zoomWrap{padding-top:8px}
+#editor.hide-bottom #zoomWrap{padding-left:5px}
+.toolbar{left:5px;right:auto;top:calc(76px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom));width:46px;height:auto;margin:0;padding:4px 3px;border-radius:16px;flex-direction:column;overflow-x:hidden;overflow-y:auto;align-items:center;background:rgba(250,250,252,.55)}
+#editor.hide-top .toolbar{top:calc(6px + env(safe-area-inset-top))}
+.toolbar .trow{flex-direction:column;align-items:center;gap:3px}
+.tool{min-width:38px;width:38px;min-height:38px;height:38px;padding:1px;border-radius:11px;font-size:0;background:rgba(255,255,255,.34)}
+.tool .ic{font-size:20px;opacity:.94}
+.tool.sel{background:rgba(232,243,240,.88)}
+.tool.beautify{min-width:38px}
+.tool.beautify:after{display:none}
+.tsep{width:26px;height:2px}
+.pentray{flex-direction:column;gap:2px;padding:3px 2px;border-radius:13px;background:rgba(240,240,246,.55)}
+.penbtn{width:34px;min-height:34px;height:34px}
+.penbody{width:14px;height:24px}
+.penbody.markerpen{width:19px;height:22px}
+input[type=color]{width:34px;height:34px}
+.sizebtn{min-width:36px;width:36px;min-height:34px;height:34px;font-size:12px;background:rgba(255,255,255,.4)}
+.selbtn{width:38px;min-width:38px;min-height:38px;height:38px;padding:1px;border-radius:11px;font-size:0;background:rgba(231,239,236,.72)}
+.selbtn:before{content:attr(data-ic);font-size:18px}
+.eraserctl{flex-direction:column;gap:3px}
+.eraserbtn{min-width:38px;width:38px;min-height:38px;height:38px;font-size:16px}
+.erasersize{min-width:0;font-size:10px}
+#chromeBottom{left:52px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:17px;height:56px}
+#editor.hide-bottom .toolbar{transform:translateX(calc(-100% - 14px))}
+#editor.hide-bottom #chromeBottom{left:2px;bottom:auto}
+#sideScroll{bottom:10px}
+#editor.hide-bottom #sideScroll{bottom:10px}
+#toast{bottom:24px}
+#pomoChip{bottom:calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.toolbar{width:46px;margin:0}}
 </style>
 </head>
 <body>
@@ -297,7 +398,7 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v15 — pastas, folhas, fita, flashcards, Pomodoro, leitura, laser e áudio</div>
+    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v16 — tela máxima, ferramentas na lateral translúcida</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -306,19 +407,19 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 
 <div id="editor" class="hidden">
   <div class="edtop">
-    <button id="btnBack">‹ Voltar</button>
+    <button id="btnBack" aria-label="Voltar" title="Voltar">‹<span class="lbl"> Voltar</span></button>
     <div class="title"><b id="edTitle">Página</b><span id="saveState">Salvo ✓</span></div>
-    <button id="btnRename">✏️ Nome</button>
+    <button id="btnRename" aria-label="Nome da página" title="Nome da página">✏️<span class="lbl"> Nome</span></button>
     <button id="btnFull" aria-label="Tela grande" title="Tela grande: documento quase na tela toda">⛶</button>
-    <button id="btnShareTop">↗ Enviar</button>
+    <button id="btnShareTop" aria-label="Enviar página" title="Enviar página">↗<span class="lbl"> Enviar</span></button>
   </div>
   <div class="tabbar" id="tabBar" aria-label="Abas abertas"></div>
   <div class="pagenav" aria-label="Navegação de páginas">
-    <button id="btnPrevPage">◀ Anterior</button>
+    <button id="btnPrevPage" aria-label="Página anterior" title="Página anterior">◀</button>
     <span class="pagepos" id="pagePos">Página –</span>
-    <button id="btnNextPage">Próxima ▶</button>
-    <button class="scrollbtn" id="btnScrollUp" aria-label="Rolar página para cima" title="Rolar para cima">⬆</button>
-    <button class="scrollbtn" id="btnScrollDown" aria-label="Rolar página para baixo" title="Rolar para baixo">⬇</button>
+    <button id="btnNextPage" aria-label="Próxima página" title="Próxima página">▶</button>
+    <button class="scrollbtn" id="btnScrollUp" aria-label="Rolar página para cima" title="Rolar para cima">↑</button>
+    <button class="scrollbtn" id="btnScrollDown" aria-label="Rolar página para baixo" title="Rolar para baixo">↓</button>
   </div>
   <div id="vpWrap">
   <div id="viewport">
@@ -341,6 +442,8 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
   <div id="sideScroll" role="scrollbar" aria-label="Barra de rolagem lateral: arraste para rolar o documento" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" title="Arraste para rolar"><div id="sideScrollThumb"></div></div>
   </div>
 
+  <button id="chromeTop" class="chromeHandle" aria-label="Esconder ou mostrar barras de cima" aria-expanded="true" title="Esconder/mostrar barras de cima">⌃</button>
+  <button id="chromeBottom" class="chromeHandle" aria-label="Esconder ou mostrar ferramentas da lateral" aria-expanded="true" title="Esconder/mostrar ferramentas da lateral">‹</button>
   <button id="sideHandle" aria-label="Mostrar ou esconder botões da lateral" aria-expanded="false" title="Botões">‹</button>
   <div id="sideRail" aria-label="Botões da tela grande">
     <button class="rail-exit" id="railExit">⤢ Sair</button>
@@ -811,15 +914,15 @@ function updateSelBar(){
  bar.classList.toggle("hidden",!show);if(!show)return;
  const has=!!selection,hasClip=!!(clipSel&&clipSel.strokes&&clipSel.strokes.length);
  bar.innerHTML=
-  `<button class="selbtn ${tool==="select"?"armed":""}" id="selPick">⬚ Selecionar</button>`+
-  `<button class="selbtn" id="selCopy" ${has?"":"disabled"}>📋 Copiar</button>`+
-  `<button class="selbtn ${moveArmed?"armed":""}" id="selMove" ${has?"":"disabled"}>✋ Mover</button>`+
-  `<button class="selbtn" id="selSmaller" ${has?"":"disabled"}>➖ Diminuir</button>`+
-  `<button class="selbtn" id="selBigger" ${has?"":"disabled"}>➕ Aumentar</button>`+
-  `<button class="selbtn" id="selColor" ${has?"":"disabled"}>🎨 Cor</button>`+
-  `<button class="selbtn" id="selPaste" ${hasClip?"":"disabled"}>📌 Colar</button>`+
-  `<button class="selbtn dangerb" id="selDelete" ${has?"":"disabled"}>🗑️ Apagar</button>`+
-  `<button class="selbtn" id="selCancel" ${has?"":"disabled"}>✖ Cancelar</button>`;
+  `<button class="selbtn ${tool==="select"?"armed":""}" id="selPick" data-ic="⬚" aria-label="Selecionar" title="Selecionar">⬚ Selecionar</button>`+
+  `<button class="selbtn" id="selCopy" data-ic="📋" aria-label="Copiar" title="Copiar" ${has?"":"disabled"}>📋 Copiar</button>`+
+  `<button class="selbtn ${moveArmed?"armed":""}" id="selMove" data-ic="✋" aria-label="Mover" title="Mover" ${has?"":"disabled"}>✋ Mover</button>`+
+  `<button class="selbtn" id="selSmaller" data-ic="➖" aria-label="Diminuir" title="Diminuir" ${has?"":"disabled"}>➖ Diminuir</button>`+
+  `<button class="selbtn" id="selBigger" data-ic="➕" aria-label="Aumentar" title="Aumentar" ${has?"":"disabled"}>➕ Aumentar</button>`+
+  `<button class="selbtn" id="selColor" data-ic="🎨" aria-label="Cor" title="Cor" ${has?"":"disabled"}>🎨 Cor</button>`+
+  `<button class="selbtn" id="selPaste" data-ic="📌" aria-label="Colar" title="Colar" ${hasClip?"":"disabled"}>📌 Colar</button>`+
+  `<button class="selbtn dangerb" id="selDelete" data-ic="🗑️" aria-label="Apagar seleção" title="Apagar seleção" ${has?"":"disabled"}>🗑️ Apagar</button>`+
+  `<button class="selbtn" id="selCancel" data-ic="✖" aria-label="Cancelar seleção" title="Cancelar seleção" ${has?"":"disabled"}>✖ Cancelar</button>`;
  $("#selPick").onclick=()=>{tool="select";buildToolbar();toast("Arraste o dedo em volta do rabisco para selecionar.")};
  $("#selCopy").onclick=copySelection;
  $("#selMove").onclick=()=>{moveArmed=true;tool="select";buildToolbar();toast("Agora arraste dentro da caixa laranja para mover.")};
@@ -843,7 +946,7 @@ async function closeTab(i){if(tabs.length<=1){toast("Esta é a única aba");retu
 function navPages(){if(!cur)return[];return pages.filter(p=>p.nb===cur.nb).sort((a,b)=>(a.created-b.created)||String(a.title).localeCompare(String(b.title)))}
 function updatePageNav(){
  const list=navPages(),i=cur?list.findIndex(p=>p.id===cur.id):-1;
- const pos=$("#pagePos");if(pos)pos.textContent=list.length?("Página "+(i+1)+" de "+list.length):"Página –";
+ const pos=$("#pagePos");if(pos)pos.textContent=list.length?((i+1)+"/"+list.length):"–";pos.title=list.length?("Página "+(i+1)+" de "+list.length):"";
  const prev=$("#btnPrevPage"),next=$("#btnNextPage");
  if(prev)prev.disabled=i<=0;
  if(next)next.disabled=i<0||i>=list.length-1;
@@ -1287,24 +1390,24 @@ $("#btnClearScratch").onclick=async()=>{
 /* ---------------- Toolbar ---------------- */
 const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["tape","🩹","Fita revelar"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
 function buildToolbar(){
- $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}"><span class="ic">${ic}</span>${label}</button>`).join("")
+ $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}" aria-label="${label}" title="${label}"><span class="ic">${ic}</span>${label}</button>`).join("")
  +`<span class="tsep"></span>
-  <button class="tool" id="tbUndo"><span class="ic">↩️</span>Desfazer</button>
-  <button class="tool" id="tbRedo"><span class="ic">↪️</span>Refazer</button>
+  <button class="tool" id="tbUndo" aria-label="Desfazer" title="Desfazer"><span class="ic">↩️</span>Desfazer</button>
+  <button class="tool" id="tbRedo" aria-label="Refazer" title="Refazer"><span class="ic">↪️</span>Refazer</button>
   <span class="tsep"></span>
-  <button class="tool ${cur&&cur.scratchOn?"sel":""}" id="tbScratch"><span class="ic">🧮</span>Rascunho</button>
-  <button class="tool" id="tbZoomOut"><span class="ic">➖</span>Zoom</button>
-  <button class="tool" id="tbZoomIn"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
-  <button class="tool" id="tbMore"><span class="ic">☰</span>Mais</button>`;
- const beautifyBtn=`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button><span class="tsep"></span>`;
+  <button class="tool ${cur&&cur.scratchOn?"sel":""}" id="tbScratch" aria-label="Rascunho" title="Rascunho"><span class="ic">🧮</span>Rascunho</button>
+  <button class="tool" id="tbZoomOut" aria-label="Diminuir zoom" title="Diminuir zoom"><span class="ic">➖</span>Zoom</button>
+  <button class="tool" id="tbZoomIn" aria-label="Aumentar zoom" title="Aumentar zoom"><span class="ic">➕</span><span id="zoomLabel">${Math.round(zoom*100)}%</span></button>
+  <button class="tool" id="tbMore" aria-label="Mais opções" title="Mais opções"><span class="ic">☰</span>Mais</button>`;
+ const beautifyBtn=`<button class="tool beautify ${beautify?"sel":""}" id="tbBeautify" aria-pressed="${beautify}" aria-label="Ajeitar desenho" title="Ajeitar desenho"><span class="ic">✨</span>Ajeitar desenho<small>${beautify?"Ligado":"Desligado"}</small></button><span class="tsep"></span>`;
  if(tool==="eraser"){
   const [ew,el]=ERASER_SIZES[eraserIdx],pv=Math.round(22+eraserIdx*9);
   $("#colorRow").innerHTML=beautifyBtn
    +`<span class="eraserctl"><span class="elabel">🧽 Borracha:</span>`
-   +`<button class="eraserbtn" id="eraserMinus" ${eraserIdx===0?"disabled":""}>➖ Diminuir</button>`
+   +`<button class="eraserbtn" id="eraserMinus" aria-label="Diminuir borracha" title="Diminuir borracha" ${eraserIdx===0?"disabled":""}>➖ Diminuir</button>`
    +`<span class="eraserprev" id="eraserPrev" style="width:${pv}px;height:${pv}px" title="tamanho da borracha">🧽</span>`
    +`<span class="erasersize" id="eraserSizeLabel">${el}</span>`
-   +`<button class="eraserbtn" id="eraserPlus" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button></span>`;
+   +`<button class="eraserbtn" id="eraserPlus" aria-label="Aumentar borracha" title="Aumentar borracha" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button></span>`;
  }else{
   const PEN_NAMES={"#111827":"Preta","#dc2626":"Vermelha","#2563eb":"Azul","#059669":"Verde","#f97316":"Laranja","#7c3aed":"Roxa","#db2777":"Rosa","#92400e":"Marrom"};
   $("#colorRow").innerHTML=beautifyBtn
@@ -1719,7 +1822,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>🔟 <b>Gestos:</b> toque com <b>2 dedos</b> desfaz, com <b>3 dedos</b> refaz; deslize da <b>borda esquerda/direita</b> troca de página. Pinça dá zoom.</p>
  <p>1️⃣1️⃣ <b>Pastas/subpastas:</b> crie em ➕ Nova pasta (ex.: Faculdade/Anatomia) e segure um caderno para mover. <b>Folhas:</b> pautada, quadriculada, pontilhada e Cornell. <b>🩹 Fita revelar</b> cobre a resposta; toque para revelar. <b>Riscar em zigue-zague</b> por cima apaga sem trocar de ferramenta.</p>
  <p>1️⃣2️⃣ <b>🃏 Flashcards</b> e <b>🍅 Pomodoro</b> ficam na tela inicial. Na página, <b>Mais → 🎙️ Áudio da aula</b> grava enquanto você anota e ouve no momento do rabisco; <b>Mais → 📖 Leitura/apresentação</b> esconde as ferramentas e libera o <b>laser</b>.</p>
- <p>1️⃣3️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣3️⃣ <b>Tela de rabisco máxima:</b> as barras de cima e de baixo agora são <b>fininhas e translúcidas</b> sobre o documento. Toque na <b>alcinha ⌃/⌄</b> no meio da borda para esconder/mostrar cada barra. Todas as ferramentas ficam na <b>lateral esquerda</b>, em ícones pequenos translúcidos: <b>role a lateral para baixo</b> para ver canetas, cores e o resto. Toque na alcinha da lateral para esconder/mostrar.</p>
+ <p>1️⃣4️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -1747,6 +1851,27 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
   }
   start=null;maxT=0;moved=0;
  },{passive:true});
+})();
+
+
+/* v16: barras finas escondíveis; documento em tela quase toda */
+(function(){
+ const ed=$("#editor"),topBtn=$("#chromeTop"),botBtn=$("#chromeBottom"),vp=$("#viewport");
+ function sync(){
+  const ht=ed.classList.contains("hide-top"),hb=ed.classList.contains("hide-bottom");
+  topBtn.textContent=ht?"⌄":"⌃";botBtn.textContent=hb?"›":"‹";
+  topBtn.setAttribute("aria-expanded",ht?"false":"true");
+  botBtn.setAttribute("aria-expanded",hb?"false":"true");
+  try{localStorage.setItem("jardel-notes-hide-top",ht?"1":"0");localStorage.setItem("jardel-notes-hide-bottom",hb?"1":"0")}catch(e){}
+  if(typeof queueSideScroll==="function")queueSideScroll();
+ }
+ if(localStorage.getItem("jardel-notes-hide-top")==="1")ed.classList.add("hide-top");
+ if(localStorage.getItem("jardel-notes-hide-bottom")==="1")ed.classList.add("hide-bottom");
+ topBtn.onclick=()=>{ed.classList.toggle("hide-top");sync()};
+ botBtn.onclick=()=>{ed.classList.toggle("hide-bottom");sync()};
+ vp.addEventListener("pointerdown",()=>ed.classList.add("drawing"),{passive:true});
+ ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>ed.classList.remove("drawing"),{passive:true}));
+ sync();
 })();
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
