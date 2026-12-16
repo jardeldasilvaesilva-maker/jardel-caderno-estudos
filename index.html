@@ -500,7 +500,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 15/12/2026 — Jardel Notes v21 — faixa de atualização bonita e compacta</div>
+    <div class="ver">Atualizado em 16/12/2026 — Jardel Notes v22 — importar flashcards em lote e revisão em 4 níveis</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1805,18 +1805,75 @@ async function flashFromPage(){
 }
 function flashMenu(){
  const cards=loadCards(),due=cards.filter(c=>(c.due||0)<=Date.now());
- modal(`<h3>🃏 Flashcards</h3><p>${cards.length} cartão(ões) · <b>${due.length} para revisar agora</b>. Toque no cartão para virar. “Acertei” espaça a revisão; “Errei” traz de volta logo.</p>
+ modal(`<h3>🃏 Flashcards</h3><p>${cards.length} cartão(ões) · <b>${due.length} para revisar agora</b>. Toque no cartão para virar e avalie: De novo, Difícil, Bom ou Fácil — o app espaça a próxima revisão.</p>
  <button class="menuitem" id="flStudy">▶️ Revisar agora<small>${due.length?due.length+" esperando":"nenhum vencido — revisa todos"}</small></button>
  <button class="menuitem" id="flAdd">➕ Criar flashcard<small>pergunta e resposta suas</small></button>
+ <button class="menuitem" id="flImport">📥 Importar em lote<small>cole ou abra CSV/TXT: pergunta;resposta (1 por linha)</small></button>
+ ${cards.length?`<button class="menuitem" id="flExport">📤 Exportar flashcards<small>baixar CSV para guardar ou levar p/ outro app</small></button>`:""}
  ${cards.length?`<button class="menuitem" id="flList">📋 Ver todos (${cards.length})</button>`:""}
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
  $("#flStudy").onclick=()=>studyCards();
  $("#flAdd").onclick=async()=>{closeModal();const q=await askText("🃏 Novo flashcard","Pergunta:","","Continuar");if(!q)return;const a=await askText("Resposta","Resposta curta:","","Criar");if(a){addCard(q,a,"");flashMenu()}};
+ $("#flImport").onclick=()=>importCardsUI();
+ const fe=$("#flExport");if(fe)fe.onclick=()=>exportCards();
  const fl=$("#flList");if(fl)fl.onclick=()=>{
   modal(`<h3>Seus flashcards</h3>`+loadCards().map(c=>`<div class="menuitem" style="cursor:default"><span>🃏 ${esc(c.q)}<small>${esc(c.a)}${c.source?" · "+esc(c.source):""}</small></span><button class="btn danger small" data-delcard="${c.id}" style="margin-left:auto">Apagar</button></div>`).join("")
    +`<button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
   document.querySelectorAll("[data-delcard]").forEach(b=>b.onclick=async()=>{const card=loadCards().find(c=>c.id===b.dataset.delcard);if(!await askConfirm("Excluir flashcard?","Excluir <b>"+esc(card?card.q:"este cartão")+"</b>? Não volta depois.","Sim, excluir")){flashMenu();return}saveCards(loadCards().filter(c=>c.id!==b.dataset.delcard));toast("🃏 Flashcard excluído");flashMenu()});
  };
+}
+
+/* v22: importar/exportar flashcards em lote (CSV/TXT/colar) */
+function parseCardLines(text){
+ const out=[];const seen=new Set(loadCards().map(c=>(c.q||"").trim().toLowerCase()));
+ String(text||"").replace(/^\uFEFF/,"").split(/\r?\n/).forEach(line=>{
+  const raw=line.trim();if(!raw)return;
+  let parts=null;
+  for(const sep of ["\t",";","|"]){if(raw.includes(sep)){parts=raw.split(sep);break}}
+  if(!parts&&raw.includes(",")){ // CSV simples respeitando aspas
+   parts=[];let cur="",q=false;
+   for(let i=0;i<raw.length;i++){const ch=raw[i];
+    if(ch==='"'){if(q&&raw[i+1]==='"'){cur+='"';i++}else q=!q}
+    else if(ch===","&&!q){parts.push(cur);cur=""}else cur+=ch}
+   parts.push(cur);
+  }
+  if(!parts)return;
+  const clean=v=>String(v||"").trim().replace(/^"|"$/g,"").replace(/""/g,'"').trim();
+  const q=clean(parts[0]),a=clean(parts.slice(1).join(" "));
+  if(!q||!a)return;
+  if(/^(pergunta|frente|front|question)$/i.test(q)&&/^(resposta|verso|back|answer)$/i.test(a))return;
+  const key=q.toLowerCase();if(seen.has(key))return;seen.add(key);
+  out.push({q,a});
+ });
+ return out;
+}
+function importCardsUI(){
+ modal(`<h3>📥 Importar flashcards</h3>
+ <p>Um cartão por linha, assim:<br><b>pergunta;resposta</b><br>Também aceita TAB, <b>|</b> ou CSV com vírgula. Repetidos são ignorados.</p>
+ <textarea id="flPaste" rows="7" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:16px" placeholder="Ex.:&#10;Qual o sinal vital da febre?;Temperatura acima de 37,8 °C&#10;PA normal do adulto?;Em torno de 120x80 mmHg"></textarea>
+ <label class="menuitem" style="cursor:pointer">📂 Abrir arquivo CSV/TXT<input type="file" id="flFile" accept=".csv,.tsv,.txt,text/csv,text/plain" style="display:none"></label>
+ <p id="flCount" style="font-weight:800"></p>
+ <button class="btn" id="flDoImport" style="width:100%">Importar cartões</button>
+ <button class="btn soft" style="width:100%;margin-top:8px" onclick="flashMenu()">Voltar</button>`);
+ const ta=$("#flPaste"),cnt=$("#flCount");
+ const upd=()=>{const n=parseCardLines(ta.value).length;cnt.textContent=ta.value.trim()?(n?n+" cartão(ões) novo(s) prontos para importar":"Nenhum cartão novo reconhecido — confira o formato pergunta;resposta"):""};
+ ta.oninput=upd;
+ $("#flFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ta.value=String(r.result||"");upd();toast("📂 Arquivo lido — confira e toque em Importar")};r.onerror=()=>toast("Não consegui ler esse arquivo.");r.readAsText(f)};
+ $("#flDoImport").onclick=()=>{
+  const news=parseCardLines(ta.value);
+  if(!news.length){toast("Nada para importar: use pergunta;resposta, 1 por linha.");return}
+  const cards=loadCards();news.forEach(c=>cards.push({id:uid(),q:c.q,a:c.a,source:"Importado",box:0,due:Date.now(),created:Date.now()}));
+  saveCards(cards);toast("🃏 "+news.length+" flashcard(s) importado(s) ✓");flashMenu();
+ };
+}
+function exportCards(){
+ const cards=loadCards();if(!cards.length){toast("Nenhum flashcard para exportar.");return}
+ const cell=v=>'"'+String(v||"").replace(/"/g,'""')+'"';
+ const csv="\uFEFFpergunta;resposta\n"+cards.map(c=>cell(c.q)+";"+cell(c.a)).join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jardel-notes-flashcards.csv";
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+ toast("📤 Flashcards exportados ("+cards.length+")");
 }
 function studyCards(){
  let cards=loadCards().filter(c=>(c.due||0)<=Date.now());
@@ -1828,17 +1885,23 @@ function studyCards(){
   const c=cards[i];
   modal(`<p style="text-align:center;font-weight:900">Cartão ${i+1} de ${cards.length}${c.source?" · "+esc(c.source):""}</p>
   <div class="flashcard" id="flashCard"><small>${flipped?"RESPOSTA — toque para voltar":"PERGUNTA — pense e toque para virar"}</small><div class="${flipped?"fa":"fq"}">${esc(flipped?c.a:c.q)}</div></div>
-  ${flipped?`<div class="row" style="margin-top:12px"><button class="btn danger" id="flWrong" style="flex:1">❌ Errei</button><button class="btn" id="flRight" style="flex:1;background:#059669">✅ Acertei</button></div>`
+  ${flipped?`<div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn danger" id="flAgain" style="flex:1">🔁 De novo<small style="display:block">10 min</small></button><button class="btn" id="flHard" style="flex:1;background:#d97706">😖 Difícil<small style="display:block">1 dia</small></button><button class="btn" id="flGood" style="flex:1;background:#059669">✅ Bom<small style="display:block">espaça</small></button><button class="btn" id="flEasy" style="flex:1;background:#0284c7">😎 Fácil<small style="display:block">bem depois</small></button></div>`
    :`<button class="btn" id="flFlip" style="width:100%;margin-top:12px">Virar cartão</button>`}
   <button class="btn soft" style="width:100%;margin-top:8px" onclick="closeModal()">Parar por aqui</button>`);
   const flip=()=>{flipped=!flipped;show()};
   $("#flashCard").onclick=flip;const fb=$("#flFlip");if(fb)fb.onclick=flip;
-  const grade=ok=>{
+  const grade=level=>{ // 0 de novo · 1 difícil · 2 bom · 3 fácil
    const all=loadCards(),card=all.find(x=>x.id===c.id);
-   if(card){card.box=ok?Math.min(5,(card.box||0)+1):0;const days=[0,1,3,7,15,30][card.box];card.due=Date.now()+days*86400000;saveCards(all)}
-   if(ok)right++;i++;flipped=false;show();
+   if(card){
+    if(level===0){card.box=0;card.due=Date.now()+10*60000}
+    else if(level===1){card.box=Math.max(1,card.box||0);card.due=Date.now()+86400000}
+    else if(level===2){card.box=Math.min(5,(card.box||0)+1);card.due=Date.now()+( [0,1,3,7,15,30][card.box])*86400000}
+    else{card.box=Math.min(5,(card.box||0)+2);card.due=Date.now()+( [0,1,3,7,15,30][card.box])*86400000}
+    saveCards(all);
+   }
+   if(level>=2)right++;i++;flipped=false;show();
   };
-  const wr=$("#flWrong"),rt=$("#flRight");if(wr)wr.onclick=()=>grade(false);if(rt)rt.onclick=()=>grade(true);
+  [["#flAgain",0],["#flHard",1],["#flGood",2],["#flEasy",3]].forEach(([sel,lv])=>{const b=$(sel);if(b)b.onclick=()=>grade(lv)});
  };
  show();
 }
@@ -2069,7 +2132,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=21;
+const APP_VERSION=22;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
