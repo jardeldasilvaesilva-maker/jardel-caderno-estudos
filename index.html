@@ -184,6 +184,12 @@ header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 2
 .pagecard .selmark{position:absolute;right:8px;top:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.92);color:transparent;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .pagecard.selected{outline:5px solid var(--orange);outline-offset:-5px}
 .pagecard.selected .selmark{background:var(--orange);color:#fff}
+.pagecard .favstar{position:absolute;right:8px;top:58px;z-index:2;background:rgba(255,255,255,.94);border-radius:999px;padding:3px 8px;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.calcresult{background:#ecfdf5;border:2px solid #059669;border-radius:16px;padding:14px;font-size:22px;font-weight:900;text-align:center;margin:10px 0;word-break:break-word}
+.calcresult.err{background:#fef2f2;border-color:#dc2626;color:#991b1b;font-size:16px}
+.calcchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.calcchips button{border:1px solid var(--line);background:#f2f2f7;border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px}
+.transcriptbox{background:#f2f2f7;border-radius:16px;padding:14px;margin:10px 0;font-size:16px;line-height:1.5;max-height:220px;overflow:auto;text-align:left}
 .pagecard.selected img{opacity:.82}
 
 /* ---------- v14 estilo caderno iPad (visual próprio) ---------- */
@@ -485,6 +491,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
       <button id="qBackup">💾 Backup<small>exportar / importar cadernos</small></button>
       <button id="qFlash">🃏 Flashcards<small>revisar e memorizar</small></button>
       <button id="qPomo">🍅 Pomodoro<small>foco 25 min, pausa 5</small></button>
+      <button id="qFav">⭐ Favoritas<small>páginas marcadas com estrela</small></button>
     </div>
     <div class="searchbox"><span>🔎</span><input type="search" id="searchInput" placeholder="Buscar nas anotações, títulos e textos…" autocomplete="off"><button id="searchClear" class="hidden">Limpar</button></div>
     <div id="searchResults"></div>
@@ -500,7 +507,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 16/12/2026 — Jardel Notes v22 — importar flashcards em lote e revisão em 4 níveis</div>
+    <div class="ver">Atualizado em 17/12/2026 — Jardel Notes v23 — ⭐ favoritas, 🧮 calcular na página e transcrição do áudio da aula</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -591,6 +598,7 @@ let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-
 let selection=null,tempRect=null,moveArmed=false;
 let curFolder=localStorage.getItem("jardel-notes-folder")||"";
 let readingMode=false,laserMode=false;
+let favOnly=false;
 let pageSelectMode=false;const selectedPages=new Set();let suppressPageClickUntil=0;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
@@ -696,12 +704,13 @@ function renderFolders(){
 }
 function renderHome(){
  const _sn=$("#statNb"),_sp=$("#statPages");if(_sn)_sn.textContent=notebooks.length;if(_sp)_sp.textContent=pages.length;
+ const _qf=$("#qFav");if(_qf)_qf.innerHTML=(favOnly?"⭐ Favoritas ✓":"⭐ Favoritas")+"<small>"+pages.filter(p=>p.fav).length+" página(s) com estrela"+(favOnly?" — toque para voltar":"")+"</small>";
  renderFolders();
  const visibleNbs=notebooks.filter(inFolder);
  $("#nbGrid").innerHTML=(visibleNbs.length?visibleNbs.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<span class="foldertag">${n.folder?"📁 "+esc(n.folder):"sem pasta"}</span><small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join(""):`<div class="empty">Nenhum caderno nesta pasta ainda.<br>Segure um caderno em “Todas as pastas” para mover para cá.</div>`)
   +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
  document.querySelectorAll("[data-nb]").forEach(b=>{
-  b.onclick=()=>{curNb=b.dataset.nb;pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
+  b.onclick=()=>{curNb=b.dataset.nb;favOnly=false;pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
   let timer=null;
   b.addEventListener("pointerdown",()=>{timer=setTimeout(()=>nbOptions(b.dataset.nb),650)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
@@ -711,8 +720,8 @@ function renderHome(){
   if(!name)return;const nb={id:uid(),name,color:NB_COLORS[notebooks.length%NB_COLORS.length],created:Date.now(),folder:curFolder||""};
   notebooks.push(nb);await dbPut("notebooks",nb);curNb=nb.id;localStorage.setItem("caderno-cur-nb",curNb);renderHome();toast("Caderno criado ✓")};
  const nb=notebooks.find(n=>n.id===curNb);
- $("#pagesTitle").textContent="Páginas de "+(nb?nb.name:"");
- const list=nbPages(curNb);
+ $("#pagesTitle").textContent=favOnly?"⭐ Páginas favoritas (todos os cadernos)":"Páginas de "+(nb?nb.name:"");
+ const list=favOnly?pages.filter(p=>p.fav).sort((a,b)=>b.updated-a.updated):nbPages(curNb);
  // v13: barra selecionar uma/várias páginas e excluir
  const bar=$("#selPagesBar");
  if(bar){
@@ -724,8 +733,8 @@ function renderHome(){
   const bcs=$("#btnCancelSelectPages");if(bcs)bcs.onclick=()=>{pageSelectMode=false;selectedPages.clear();renderHome()};
   const bds=$("#btnDeleteSelectedPages");if(bds)bds.onclick=()=>deleteSelectedPages();
  }
- $("#pagesGrid").innerHTML=list.length?list.map((p,i)=>`<button class="pagecard ${selectedPages.has(p.id)?"selected":""}" data-page="${p.id}" aria-pressed="${selectedPages.has(p.id)}"><span class="pagenum">${pageDocNum(p)?"Página "+pageDocNum(p):"Pág. "+(i+1)}</span>${pageSelectMode?`<span class="selmark">✓</span>`:""}${(p.thumb||p.img)?`<img src="${p.thumb||p.img}" alt="">`:`<div style="height:190px;background:repeating-linear-gradient(#fff,#fff 30px,#dbe7f3 31px)"></div>`}<div class="meta"><div class="t">${esc(pageDisplayTitle(p))}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
-  :`<div class="empty" style="grid-column:1/-1">Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão.</div>`;
+ $("#pagesGrid").innerHTML=list.length?list.map((p,i)=>`<button class="pagecard ${selectedPages.has(p.id)?"selected":""}" data-page="${p.id}" aria-pressed="${selectedPages.has(p.id)}"><span class="pagenum">${pageDocNum(p)?"Página "+pageDocNum(p):"Pág. "+(i+1)}</span>${p.fav?`<span class="favstar" aria-label="Página favorita">⭐</span>`:""}${pageSelectMode?`<span class="selmark">✓</span>`:""}${(p.thumb||p.img)?`<img src="${p.thumb||p.img}" alt="">`:`<div style="height:190px;background:repeating-linear-gradient(#fff,#fff 30px,#dbe7f3 31px)"></div>`}<div class="meta"><div class="t">${esc(pageDisplayTitle(p))}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
+  :`<div class="empty" style="grid-column:1/-1">${favOnly?"Nenhuma favorita ainda.<br>Abra uma página e toque em <b>☰ Mais → ⭐ Favoritar esta página</b>.":"Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão."}</div>`;
  document.querySelectorAll("[data-page]").forEach(b=>{
   let longPressedAt=0;
   b.onclick=()=>{if(Date.now()<suppressPageClickUntil||Date.now()-longPressedAt<600)return;if(pageSelectMode){selectedPages.has(b.dataset.page)?selectedPages.delete(b.dataset.page):selectedPages.add(b.dataset.page);renderHome()}else openPage(b.dataset.page)};
@@ -1621,7 +1630,9 @@ function moreMenu(){
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
  <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
- <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota e ouvir no ponto certo</small></button>
+ <button class="menuitem" id="mFav">${cur&&cur.fav?"⭐ Desfavoritar esta página":"⭐ Favoritar esta página"}<small>${cur&&cur.fav?"tira a estrela; ela sai das Favoritas":"marca com estrela para achar rápido na tela inicial"}</small></button>
+ <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
+ <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
  <button class="menuitem" id="mRead">📖 Modo leitura / apresentação<small>sem ferramentas, com laser</small></button>
  <button class="menuitem" id="mSheet">📄 Trocar tipo de folha<small>pautada, quadriculada, pontilhada, Cornell…</small></button>
@@ -1635,6 +1646,8 @@ function moreMenu(){
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
  $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
+ $("#mFav").onclick=async()=>{cur.fav=!cur.fav;closeModal();await saveNow();toast(cur.fav?"⭐ Página favoritada — fica em ⭐ Favoritas na tela inicial":"Estrela tirada desta página")};
+ $("#mCalc").onclick=()=>calcMenu();
  $("#mAudio").onclick=()=>audioMenu();
  $("#mFlash").onclick=()=>flashFromPage();
  $("#mRead").onclick=()=>{closeModal();setReading(true)};
@@ -1746,9 +1759,10 @@ function audioMarks(){const all=[...(cur.strokes||[]),...(cur.scratch||[])].filt
 function audioMenu(){
  const has=cur.audio&&cur.audio.data,marks=has?audioMarks():[];
  modal(`<h3>🎙️ Áudio da aula</h3>
- <p>${audioRec?"<span class='recDot'></span> <b>Gravando…</b> Continue anotando: cada rabisco guarda o momento. Toque em Parar quando acabar.":has?"Áudio salvo nesta página ("+fmtClock(cur.audio.dur)+"). Toque num momento para ouvir dali — é onde você fez aquele rabisco.":"Grave a explicação enquanto anota. Depois, toque num rabisco/momento e ouça exatamente o que foi dito ali."}</p>
+ <p>${audioRec?"<span class='recDot'></span> <b>Gravando…</b> Continue anotando: cada rabisco guarda o momento. Toque em Parar quando acabar.":has?"Áudio salvo nesta página ("+fmtClock(cur.audio.dur)+"). Toque num momento para ouvir dali — é onde você fez aquele rabisco.":"Grave a explicação enquanto anota. Depois, toque num rabisco/momento e ouça exatamente o que foi dito ali. Onde o aparelho permite, a fala vira texto (transcrição) para ler e buscar depois."}</p>
  ${audioRec?`<button class="menuitem" id="auStop">⏹️ Parar e salvar gravação</button>`
   :`<button class="menuitem" id="auRec">🔴 Gravar áudio desta página<small>precisa permitir o microfone</small></button>`}
+ ${has&&cur.audio.transcript?`<div class="transcriptbox"><b>📝 Transcrição:</b><br>${esc(cur.audio.transcript)}</div><button class="menuitem" id="auCopyTr">📋 Copiar transcrição<small>ela também entra na busca da tela inicial</small></button>`:""}
  ${has&&!audioRec?`<button class="menuitem" id="auPlay">▶️ Ouvir do começo</button>
   <button class="menuitem" id="auPause">⏸️ Pausar</button>
   ${marks.length?marks.map((st,i)=>`<button class="audiomark" data-aumark="${st.at}"><span>✏️ Rabisco ${i+1}</span><b>${fmtClock(st.at)}</b></button>`).join(""):"<p>Nenhum rabisco com momento ainda. Grave e anote ao mesmo tempo.</p>"}
@@ -1759,6 +1773,7 @@ function audioMenu(){
  const play=$("#auPlay");if(play)play.onclick=()=>playAudioAt(0);
  const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();toast("⏸️ Áudio pausado")};
  document.querySelectorAll("[data-aumark]").forEach(b=>b.onclick=()=>playAudioAt(parseFloat(b.dataset.aumark)));
+ const ctr=$("#auCopyTr");if(ctr)ctr.onclick=async()=>{try{await navigator.clipboard.writeText(cur.audio.transcript||"");toast("📋 Transcrição copiada ✓")}catch(e){toast("Não consegui copiar aqui. Segure o texto da transcrição para copiar.")}};
  const del=$("#auDel");if(del)del.onclick=async()=>{closeModal();if(await askConfirm("Apagar o áudio?","Só o áudio desta página. Rabiscos e documento ficam.")){cur.audio=null;await saveNow(true);toast("Áudio apagado")}};
 }
 async function startAudioRec(){
@@ -1767,20 +1782,34 @@ async function startAudioRec(){
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const mr=new MediaRecorder(stream),chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  audioRec={mr,stream,chunks,pageId:cur.id,startedAt:Date.now()};
+  audioRec={mr,stream,chunks,pageId:cur.id,startedAt:Date.now(),transcriptParts:[],sr:null,srOn:false};
+  startTranscription();
   mr.onstop=async()=>{
    const dur=(Date.now()-audioRec.startedAt)/1000;
    const blob=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
    stream.getTracks().forEach(t=>t.stop());
-   const pageId=audioRec.pageId;audioRec=null;
+   const pageId=audioRec.pageId;const transcript=(audioRec.transcriptParts||[]).join(" ").trim();stopTranscription();audioRec=null;
    const data=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob)});
-   const pg=pages.find(x=>x.id===pageId);if(pg){pg.audio={data,dur,created:Date.now()};if(cur&&cur.id===pageId)await saveNow(true);else await dbPut("pages",pg)}
-   toast("🎙️ Áudio salvo nesta página ("+fmtClock(dur)+") ✓");audioMenu();
+   const pg=pages.find(x=>x.id===pageId);if(pg){pg.audio={data,dur,created:Date.now(),transcript};if(cur&&cur.id===pageId)await saveNow(true);else await dbPut("pages",pg)}
+   toast("🎙️ Áudio salvo nesta página ("+fmtClock(dur)+") ✓"+(transcript?" Transcrição pronta em Mais → Áudio da aula.":""));audioMenu();
   };
   mr.start();closeModal();toast("🔴 Gravando… anote normalmente. Mais → Áudio da aula para parar.");
  }catch(e){toast("Não consegui usar o microfone. Permita o microfone e tente de novo.")}
 }
 function stopAudioRec(){if(audioRec&&audioRec.mr.state!=="inactive")audioRec.mr.stop()}
+/* v23: transcrição ao vivo da aula (onde o navegador suporta, ex.: Chrome Android) */
+function startTranscription(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR||!audioRec)return;
+ try{
+  const sr=new SR();sr.lang="pt-BR";sr.continuous=true;sr.interimResults=false;
+  sr.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){const t=(e.results[i][0].transcript||"").trim();if(t&&audioRec)audioRec.transcriptParts.push(t)}}};
+  sr.onerror=()=>{};
+  sr.onend=()=>{if(audioRec&&audioRec.srOn){try{sr.start()}catch(e){}}};
+  audioRec.sr=sr;audioRec.srOn=true;sr.start();
+ }catch(e){}
+}
+function stopTranscription(){if(audioRec){audioRec.srOn=false;if(audioRec.sr){try{audioRec.sr.stop()}catch(e){}}}}
 function playAudioAt(sec){
  if(!cur.audio||!cur.audio.data){toast("Nenhum áudio nesta página ainda.");return}
  if(!audioPlayer)audioPlayer=new Audio();
@@ -1942,10 +1971,94 @@ $("#qPomo").onclick=pomoMenu;
 $("#pomoChip").onclick=pomoMenu;
 renderPomo();
 
+
+/* ---------------- v23: calcular na página (conta digitada vira resultado escrito) ---------------- */
+function calcEval(expr){
+ let src=String(expr||"").trim().toLowerCase()
+  .replace(/raiz\s+quadrada\s+de/g,"sqrt").replace(/raiz\s+de/g,"sqrt").replace(/raiz/g,"sqrt")
+  .replace(/×/g,"*").replace(/÷/g,"/").replace(/π/g,"pi")
+  .replace(/\bde\b/g,"*").replace(/\bx\b/g,"*");
+ const toks=[];let i=0;
+ while(i<src.length){
+  const ch=src[i];
+  if(/\s/.test(ch)){i++;continue}
+  if(/[0-9]/.test(ch)||((ch===","||ch===".")&&/[0-9]/.test(src[i+1]||""))){
+   let num="";
+   while(i<src.length&&/[0-9.,]/.test(src[i]))num+=src[i++];
+   if(num.includes(",")&&num.includes("."))num=num.replace(/\./g,"").replace(",",".");
+   else num=num.replace(",",".");
+   const v=parseFloat(num);if(!isFinite(v))throw new Error("número");
+   toks.push({t:"num",v});continue;
+  }
+  if(/[a-z]/.test(ch)){let w="";while(i<src.length&&/[a-z]/.test(src[i]))w+=src[i++];toks.push({t:"word",v:w});continue}
+  if("+-*/^%()".includes(ch)){toks.push({t:ch});i++;continue}
+  throw new Error("símbolo "+ch);
+ }
+ if(!toks.length)throw new Error("vazia");
+ let pos=0;const peek=()=>toks[pos],next=()=>toks[pos++];
+ function parseExpr(){let v=parseTerm();while(peek()&&(peek().t==="+"||peek().t==="-")){const op=next().t;const r=parseTerm();v=op==="+"?v+r:v-r}return v}
+ function parseTerm(){let v=parseFactor();
+  for(;;){const p=peek();
+   if(p&&(p.t==="*"||p.t==="/")){const op=next().t;const r=parseFactor();if(op==="/"&&r===0)throw new Error("divisão por zero");v=op==="*"?v*r:v/r}
+   else if(p&&(p.t==="num"||p.t==="word"||p.t==="(")){v=v*parseFactor()}
+   else break}
+  return v}
+ function parseFactor(){const base=parseUnary();if(peek()&&peek().t==="^"){next();return Math.pow(base,parseFactor())}return base}
+ function parseUnary(){if(peek()&&peek().t==="-"){next();return -parseUnary()}if(peek()&&peek().t==="+"){next();return parseUnary()}return parsePostfix()}
+ function parsePostfix(){let v=parseAtom();while(peek()&&peek().t==="%"){next();v=v/100}return v}
+ function parseAtom(){const tk=next();if(!tk)throw new Error("incompleta");
+  if(tk.t==="num")return tk.v;
+  if(tk.t==="("){const v=parseExpr();if(!peek()||peek().t!==")")throw new Error("parêntese");next();return v}
+  if(tk.t==="word"){
+   if(tk.v==="pi")return Math.PI;
+   if(tk.v==="sqrt"||tk.v==="abs"){
+    let arg;if(peek()&&peek().t==="("){next();arg=parseExpr();if(!peek()||peek().t!==")")throw new Error("parêntese");next()}else arg=parseUnary();
+    if(tk.v==="sqrt"&&arg<0)throw new Error("raiz de número negativo");
+    return tk.v==="sqrt"?Math.sqrt(arg):Math.abs(arg);
+   }
+   throw new Error("palavra "+tk.v);
+  }
+  throw new Error("conta incompleta");}
+ const v=parseExpr();
+ if(pos<toks.length)throw new Error("sobrou símbolo");
+ if(!isFinite(v))throw new Error("resultado");
+ return v;
+}
+const fmtCalc=v=>{const r=Math.round(v*1e10)/1e10;return r.toLocaleString("pt-BR",{maximumFractionDigits:10})};
+function calcMenu(){
+ modal(`<h3>🧮 Calcular</h3>
+ <p>Digite a conta do seu jeito: <b>15% de 200</b>, <b>3 x 4 + 2</b>, <b>raiz de 144</b>, <b>(10+5)/3</b>… O resultado aparece na hora e pode ser escrito na página.</p>
+ <input type="text" id="calcInput" inputmode="text" autocomplete="off" placeholder="Ex.: 15% de 200" aria-label="Conta para calcular">
+ <div class="calcchips">${["15% de 200","3 x 4 + 2","raiz de 144","(10+5)/3","2^10"].map(e=>`<button type="button" data-calc-ex="${e}">${e}</button>`).join("")}</div>
+ <div class="calcresult" id="calcOut">Digite a conta…</div>
+ <div class="row"><button class="btn" id="calcWrite" style="flex:1" disabled>✍️ Escrever na página</button><button class="btn soft" id="calcCopy" disabled>📋 Copiar resultado</button></div>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Fechar</button>`);
+ const inp=$("#calcInput"),out=$("#calcOut"),bw=$("#calcWrite"),bc=$("#calcCopy");
+ let last=null;
+ const update=()=>{const e=inp.value.trim();
+  if(!e){last=null;out.className="calcresult";out.textContent="Digite a conta…";bw.disabled=true;bc.disabled=true;return}
+  try{last=calcEval(e);out.className="calcresult";out.textContent=e+" = "+fmtCalc(last);bw.disabled=false;bc.disabled=false}
+  catch(err){last=null;out.className="calcresult err";out.textContent="Não entendi essa conta ("+err.message+"). Confira e tente de novo.";bw.disabled=true;bc.disabled=true}};
+ inp.addEventListener("input",update);
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!bw.disabled)bw.click()});
+ document.querySelectorAll("[data-calc-ex]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.calcEx;update();inp.focus()});
+ bc.onclick=async()=>{if(last===null)return;try{await navigator.clipboard.writeText(fmtCalc(last));toast("📋 Resultado copiado: "+fmtCalc(last))}catch(e){toast("Não consegui copiar aqui.")}};
+ bw.onclick=()=>{if(last===null||!cur)return;
+  const txt=inp.value.trim()+" = "+fmtCalc(last);
+  const sheet=cur.scratchOn?"scratch":"main";
+  const arr=sheetStrokes(sheet);
+  const n=arr.filter(st=>st.t==="text").length;
+  pushUndo();
+  arr.push({t:"text",c:color,size:40,pts:[[60,150+(n%8)*85]],text:txt});
+  redrawInk(sheet);scheduleSave();closeModal();
+  toast("🧮 Escrito "+(sheet==="scratch"?"no rascunho":"na página")+": "+txt)};
+ setTimeout(()=>inp.focus(),60);
+}
+
 /* ---------------- Busca nas anotações ---------------- */
 const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function pageSearchText(p){
- const texts=[...(p.strokes||[]),...(p.scratch||[])].filter(st=>st.t==="text").map(st=>st.text).join(" ");
+ const texts=[...(p.strokes||[]),...(p.scratch||[])].filter(st=>st.t==="text").map(st=>st.text).join(" ")+((p.audio&&p.audio.transcript)?" "+p.audio.transcript:"");
  const nb=notebooks.find(n=>n.id===p.nb);
  return {all:normTxt(p.title+" "+(nb?nb.name:"")+" "+texts),texts,nbName:nb?nb.name:""};
 }
@@ -1960,7 +2073,7 @@ function renderSearch(){
   const t=info.texts;const idx=normTxt(t).indexOf(q);
   const snip=idx>=0?"“"+esc(t.slice(Math.max(0,idx-25),idx+55))+"”":"";
   return `<button class="resultcard" data-result="${p.id}">${p.thumb?`<img src="${p.thumb}" alt="">`:""}<span><b>${esc(p.title)}</b><small>📒 ${esc(info.nbName)} · ${fmtDate(p.updated)}${snip?"<br>"+snip:""}</small></span></button>`}).join("")
-  :`<div class="empty">Nada encontrado para “${esc($("#searchInput").value.trim())}”.<br><small>A busca olha títulos, cadernos e textos digitados nas páginas.</small></div>`);
+  :`<div class="empty">Nada encontrado para “${esc($("#searchInput").value.trim())}”.<br><small>A busca olha títulos, cadernos, textos digitados e transcrições de áudio das páginas.</small></div>`);
  box.querySelectorAll("[data-result]").forEach(b=>b.onclick=()=>openPage(b.dataset.result));
 }
 $("#searchInput").addEventListener("input",renderSearch);
@@ -2033,6 +2146,7 @@ $("#qNew").onclick=newPageMenu;
 $("#qDoc").onclick=()=>$("#fileDoc").click();
 $("#qGuide").onclick=()=>guidedHelp(0);
 $("#qBackup").onclick=backupMenu;
+$("#qFav").onclick=()=>{favOnly=!favOnly;pageSelectMode=false;selectedPages.clear();renderHome();toast(favOnly?"⭐ Mostrando só as favoritas de todos os cadernos":"Voltou para as páginas do caderno");const t=$("#pagesTitle");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})};
 
 /* ---------------- Install / help ---------------- */
 let installPrompt=null;
@@ -2062,7 +2176,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣3️⃣ <b>Tela de rabisco máxima:</b> as barras de cima e de baixo agora são <b>fininhas e translúcidas</b> sobre o documento. Toque na <b>alcinha ⌃/⌄</b> no meio da borda para esconder/mostrar cada barra. Todas as ferramentas ficam na <b>lateral esquerda</b>, em ícones pequenos translúcidos: <b>role a lateral para baixo</b> para ver canetas, cores e o resto. Toque na alcinha da lateral para esconder/mostrar.</p>
  <p>1️⃣4️⃣ <b>Correções v17:</b> segure uma <b>pasta</b> para renomear/apagar (cadernos ficam); <b>laço</b> circula o rabisco; <b>borracha</b> apaga a fita; <b>Ajustar</b> encaixa o zoom na tela; arraste a <b>divisão do rascunho</b> para mudar a altura; no modo leitura, <b>Sair</b> vermelho sempre volta.</p>
  <p>1️⃣5️⃣ <b>Zoom:</b> pinça amplia <b>no ponto entre os dedos</b>. Com zoom, <b>arraste com 1 dedo pra todo lado sem rabiscar</b>; toque <b>✏️ Rabiscar</b> na barrinha do zoom para escrever ampliado e <b>✋ Mover</b> para voltar a arrastar. <b>◎ Centro</b> centraliza e <b>⛶ Ajustar</b> encaixa na tela.</p>
- <p>1️⃣6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣6️⃣ <b>Novidades v23:</b> <b>⭐ Favoritas</b> na tela inicial junta as páginas com estrela de todos os cadernos (marque em <b>☰ Mais → ⭐ Favoritar</b>); <b>☰ Mais → 🧮 Calcular</b> resolve a conta digitada (ex.: 15% de 200) e escreve o resultado na página; e o <b>áudio da aula</b>, onde o aparelho permite, ganha <b>transcrição em texto</b> para ler, copiar e achar na busca.</p>
+ <p>1️⃣7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -2132,7 +2247,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=22;
+const APP_VERSION=23;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
