@@ -80,7 +80,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          j=json.load(open('version.json'))
+          try:           j=json.load(open('version.json'))
+          except Exception: j={}
           j['apkVersionCode']=max(int(j.get('apkVersionCode') or 0),int(__import__('os').environ.get('CODE') or 0))
           json.dump(j,open('version.json','w'),ensure_ascii=False,indent=2)
           PY
