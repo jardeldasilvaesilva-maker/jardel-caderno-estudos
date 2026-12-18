@@ -104,6 +104,7 @@ input[type=color]{width:48px;height:48px;border:0;padding:0;background:none;flex
 .menuitem small{display:block;font-size:14px;color:var(--muted);font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:#111;color:#fff;padding:13px 20px;border-radius:999px;font-size:16px;font-weight:700;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 .ver{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+.tagbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tagbar:empty{display:none}.tagchip{border:2px solid var(--teal2);background:#e7efec;color:var(--teal);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:800;min-height:44px}.tagchip.sel{background:var(--orange);border-color:var(--orange);color:#fff}.taglabel{align-self:center;font-weight:800;color:var(--muted)}
 /* ---------- v7 referência ---------- */
 header.top{padding:22px 16px 20px;border-radius:0 0 30px 30px;box-shadow:0 8px 24px rgba(7,51,47,.25)}
 .hero{display:flex;gap:14px;align-items:center;max-width:900px;margin:0 auto}
@@ -495,6 +496,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     </div>
     <div class="searchbox"><span>🔎</span><input type="search" id="searchInput" placeholder="Buscar nas anotações, títulos e textos…" autocomplete="off"><button id="searchClear" class="hidden">Limpar</button></div>
     <div id="searchResults"></div>
+    <div class="tagbar" id="tagBar" aria-label="Etiquetas"></div>
     <div class="row" style="margin-top:14px">
       <button class="btn ghost" id="btnInstall">📲 Instalar no celular</button>
       <button class="btn soft" id="btnHelp">❓ Como usar</button>
@@ -507,7 +509,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 17/12/2026 — Jardel Notes v23 — ⭐ favoritas, 🧮 calcular na página e transcrição do áudio da aula</div>
+    <div class="ver">Atualizado em 18/12/2026 — Jardel Notes v24 — 🏷️ etiquetas, 🖍️ borracha só do marca-texto e 📑 sumário do caderno</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -599,6 +601,8 @@ let selection=null,tempRect=null,moveArmed=false;
 let curFolder=localStorage.getItem("jardel-notes-folder")||"";
 let readingMode=false,laserMode=false;
 let favOnly=false;
+let tagFilter="";
+let eraserOnlyMarker=localStorage.getItem("jardel-notes-eraser-marker")==="1";
 let pageSelectMode=false;const selectedPages=new Set();let suppressPageClickUntil=0;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
@@ -648,6 +652,11 @@ async function loadAll(){
  renderHome();
 }
 function nbPages(id){return pages.filter(p=>p.nb===id).sort((a,b)=>(a.created-b.created)||String(a.title).localeCompare(String(b.title)))}
+function parseTags(str){const out=[],seen=new Set();for(const raw of String(str||"").split(/[,;\s]+/)){const t=raw.replace(/^#+/,"").trim().slice(0,24);if(!t)continue;const k=t.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(t);if(out.length>=8)break}return out}
+function pageTags(p){return Array.isArray(p&&p.tags)?p.tags:[]}
+function allTags(){const m=new Map();for(const p of pages)for(const t of pageTags(p)){const k=t.toLowerCase();if(!m.has(k))m.set(k,{tag:t,count:0});m.get(k).count++}return [...m.values()].sort((a,b)=>a.tag.localeCompare(b.tag,"pt-BR"))}
+function distToSeg(pt,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((pt[0]-a[0])*dx+(pt[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(pt[0]-(a[0]+t*dx),pt[1]-(a[1]+t*dy))}
+function strokeNearPath(st,path,radius){if(!st.pts||!st.pts.length||!path.length)return false;const near=(pt,line)=>line.length===1?Math.hypot(pt[0]-line[0][0],pt[1]-line[0][1])<=radius:line.some((_,i)=>i>0&&distToSeg(pt,line[i-1],line[i])<=radius);return st.pts.some(pt=>near(pt,path))||path.some(pt=>near(pt,st.pts))}
 function pageDocNum(p){const m=String(p&&p.title||"").match(/p[áa]g\.?\s*(\d+)\s*$/i)||String(p&&p.title||"").match(/^P[áa]gina\s+(\d+)\b/i);return m?parseInt(m[1],10):null}
 function pageDisplayTitle(p){const t=String(p&&p.title||"Página");const m=t.match(/^(.*?)\s+—\s+p[áa]g\.?\s*(\d+)\s*$/i);return m?("Página "+m[2]+" — "+m[1]):t}
 async function thumbFromImg(src,strokes){
@@ -705,12 +714,14 @@ function renderFolders(){
 function renderHome(){
  const _sn=$("#statNb"),_sp=$("#statPages");if(_sn)_sn.textContent=notebooks.length;if(_sp)_sp.textContent=pages.length;
  const _qf=$("#qFav");if(_qf)_qf.innerHTML=(favOnly?"⭐ Favoritas ✓":"⭐ Favoritas")+"<small>"+pages.filter(p=>p.fav).length+" página(s) com estrela"+(favOnly?" — toque para voltar":"")+"</small>";
+ const _tb=$("#tagBar");if(_tb){const tags=allTags();_tb.innerHTML=tags.length?'<span class="taglabel">🏷️ Etiquetas:</span>'+tags.map(({tag,count})=>`<button class="tagchip ${tagFilter.toLowerCase()===tag.toLowerCase()?"sel":""}" data-tag="${esc(tag)}">#${esc(tag)} (${count})</button>`).join(""):"";
+  _tb.querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{const t=b.dataset.tag;tagFilter=(tagFilter.toLowerCase()===t.toLowerCase())?"":t;favOnly=false;pageSelectMode=false;selectedPages.clear();renderHome();toast(tagFilter?"🏷️ Mostrando páginas com #"+tagFilter+" de todos os cadernos":"Voltou para as páginas do caderno");const el=$("#pagesTitle");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});}
  renderFolders();
  const visibleNbs=notebooks.filter(inFolder);
  $("#nbGrid").innerHTML=(visibleNbs.length?visibleNbs.map(n=>`<button class="nb ${n.id===curNb?"sel":""}" data-nb="${n.id}" style="background:${n.color}">${esc(n.name)}<span class="foldertag">${n.folder?"📁 "+esc(n.folder):"sem pasta"}</span><small>${nbPages(n.id).length} página(s) · segure p/ opções</small></button>`).join(""):`<div class="empty">Nenhum caderno nesta pasta ainda.<br>Segure um caderno em “Todas as pastas” para mover para cá.</div>`)
   +`<button class="nb add" id="nbAdd">➕ Novo caderno<small>outra matéria</small></button>`;
  document.querySelectorAll("[data-nb]").forEach(b=>{
-  b.onclick=()=>{curNb=b.dataset.nb;favOnly=false;pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
+  b.onclick=()=>{curNb=b.dataset.nb;favOnly=false;tagFilter="";pageSelectMode=false;selectedPages.clear();localStorage.setItem("caderno-cur-nb",curNb);renderHome()};
   let timer=null;
   b.addEventListener("pointerdown",()=>{timer=setTimeout(()=>nbOptions(b.dataset.nb),650)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
@@ -720,8 +731,8 @@ function renderHome(){
   if(!name)return;const nb={id:uid(),name,color:NB_COLORS[notebooks.length%NB_COLORS.length],created:Date.now(),folder:curFolder||""};
   notebooks.push(nb);await dbPut("notebooks",nb);curNb=nb.id;localStorage.setItem("caderno-cur-nb",curNb);renderHome();toast("Caderno criado ✓")};
  const nb=notebooks.find(n=>n.id===curNb);
- $("#pagesTitle").textContent=favOnly?"⭐ Páginas favoritas (todos os cadernos)":"Páginas de "+(nb?nb.name:"");
- const list=favOnly?pages.filter(p=>p.fav).sort((a,b)=>b.updated-a.updated):nbPages(curNb);
+ $("#pagesTitle").textContent=tagFilter?"🏷️ Páginas com #"+tagFilter+" (todos os cadernos)":favOnly?"⭐ Páginas favoritas (todos os cadernos)":"Páginas de "+(nb?nb.name:"");
+ const list=tagFilter?pages.filter(p=>pageTags(p).some(t=>t.toLowerCase()===tagFilter.toLowerCase())).sort((a,b)=>b.updated-a.updated):favOnly?pages.filter(p=>p.fav).sort((a,b)=>b.updated-a.updated):nbPages(curNb);
  // v13: barra selecionar uma/várias páginas e excluir
  const bar=$("#selPagesBar");
  if(bar){
@@ -733,8 +744,8 @@ function renderHome(){
   const bcs=$("#btnCancelSelectPages");if(bcs)bcs.onclick=()=>{pageSelectMode=false;selectedPages.clear();renderHome()};
   const bds=$("#btnDeleteSelectedPages");if(bds)bds.onclick=()=>deleteSelectedPages();
  }
- $("#pagesGrid").innerHTML=list.length?list.map((p,i)=>`<button class="pagecard ${selectedPages.has(p.id)?"selected":""}" data-page="${p.id}" aria-pressed="${selectedPages.has(p.id)}"><span class="pagenum">${pageDocNum(p)?"Página "+pageDocNum(p):"Pág. "+(i+1)}</span>${p.fav?`<span class="favstar" aria-label="Página favorita">⭐</span>`:""}${pageSelectMode?`<span class="selmark">✓</span>`:""}${(p.thumb||p.img)?`<img src="${p.thumb||p.img}" alt="">`:`<div style="height:190px;background:repeating-linear-gradient(#fff,#fff 30px,#dbe7f3 31px)"></div>`}<div class="meta"><div class="t">${esc(pageDisplayTitle(p))}</div><div class="d">${fmtDate(p.updated)}</div></div></button>`).join("")
-  :`<div class="empty" style="grid-column:1/-1">${favOnly?"Nenhuma favorita ainda.<br>Abra uma página e toque em <b>☰ Mais → ⭐ Favoritar esta página</b>.":"Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão."}</div>`;
+ $("#pagesGrid").innerHTML=list.length?list.map((p,i)=>`<button class="pagecard ${selectedPages.has(p.id)?"selected":""}" data-page="${p.id}" aria-pressed="${selectedPages.has(p.id)}"><span class="pagenum">${pageDocNum(p)?"Página "+pageDocNum(p):"Pág. "+(i+1)}</span>${p.fav?`<span class="favstar" aria-label="Página favorita">⭐</span>`:""}${pageSelectMode?`<span class="selmark">✓</span>`:""}${(p.thumb||p.img)?`<img src="${p.thumb||p.img}" alt="">`:`<div style="height:190px;background:repeating-linear-gradient(#fff,#fff 30px,#dbe7f3 31px)"></div>`}<div class="meta"><div class="t">${esc(pageDisplayTitle(p))}</div><div class="d">${fmtDate(p.updated)}${pageTags(p).length?" · "+pageTags(p).map(t=>"#"+esc(t)).join(" "):""}</div></div></button>`).join("")
+  :`<div class="empty" style="grid-column:1/-1">${tagFilter?"Nenhuma página com <b>#"+esc(tagFilter)+"</b> ainda.":favOnly?"Nenhuma favorita ainda.<br>Abra uma página e toque em <b>☰ Mais → ⭐ Favoritar esta página</b>.":"Nenhuma página ainda.<br>Toque em <b>➕ Nova página</b> e coloque o print da questão."}</div>`;
  document.querySelectorAll("[data-page]").forEach(b=>{
   let longPressedAt=0;
   b.onclick=()=>{if(Date.now()<suppressPageClickUntil||Date.now()-longPressedAt<600)return;if(pageSelectMode){selectedPages.has(b.dataset.page)?selectedPages.delete(b.dataset.page):selectedPages.add(b.dataset.page);renderHome()}else openPage(b.dataset.page)};
@@ -960,7 +971,8 @@ function drawStroke(x,s){
   x.stroke();x.globalAlpha=1;x.strokeStyle=s.c||"#f9a8d4";x.lineWidth=4;x.strokeRect(rx,ry,rw,rh);
   if(!s.revealed){x.fillStyle="rgba(0,0,0,.55)";x.font="800 30px system-ui,Arial";x.textAlign="center";x.fillText("toque para revelar",rx+rw/2,ry+rh/2+10);x.textAlign="left"}
   x.restore();return}
- if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
+ if(s.t==="eraserMarker"){x.globalAlpha=0.45;x.strokeStyle="#ea580c";x.lineWidth=s.w;x.setLineDash([16,12])}
+ else if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
  else if(s.t==="marker"){x.globalAlpha=0.35;x.strokeStyle=s.c;x.lineWidth=s.w*5}
  else{x.strokeStyle=s.c;x.lineWidth=s.w}
  const p=s.pts;
@@ -1378,6 +1390,16 @@ function isScribbleErase(st){
  return reversals>=5&&pathLength(st.pts)>w*2.4;
 }
 function finishDrawing(st,name){
+ if(st.t==="eraserMarker"){
+  const arr=sheetStrokes(name);arr.splice(arr.indexOf(st),1);
+  const radius=Math.max(24,(st.w||48)/2+18);
+  const victims=arr.filter(x=>x.t==="marker"&&strokeNearPath(x,st.pts,radius));
+  for(const v of victims)arr.splice(arr.indexOf(v),1);
+  redrawInk(name);
+  if(victims.length){scheduleSave();toast("🖍️ Apaguei só o marca-texto ("+victims.length+" traço(s)). A caneta ficou. Desfazer volta atrás.")}
+  else toast("Nenhum marca-texto nesse caminho — a caneta não é apagada neste modo.");
+  return;
+ }
  if(st.t==="eraser"){
   const arr=sheetStrokes(name),bb=strokeBBox(st);
   const tapes=arr.filter(x=>x!==st&&x.t==="tape"&&rectsHit(strokeBBox(x),bb));
@@ -1456,13 +1478,13 @@ for(const name of ["main","scratch"]){
    if(text){pushUndo();sheetStrokes(name).push({t:"text",c:color,size:26+size*5,pts:[p],text});redrawInk(name);scheduleSave()}
    return;
   }
-  if(tool==="eraser"){
+  if(tool==="eraser"&&!eraserOnlyMarker){
    const tapeHit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
    if(tapeHit){pushUndo();const arr=sheetStrokes(name);arr.splice(arr.indexOf(tapeHit),1);redrawInk(name);scheduleSave();toast("🩹 Fita apagada ✓ Desfazer volta atrás.");return}
   }
   pushUndo();
   const w=tool==="eraser"?ERASER_SIZES[eraserIdx][0]:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
-  drawing={t:tool==="line"?"pen":tool,c:tool==="tape"?"#f9a8d4":color,w,pts:[p],line:tool==="line"||tool==="tape"};
+  drawing={t:tool==="line"?"pen":(tool==="eraser"&&eraserOnlyMarker?"eraserMarker":tool),c:tool==="tape"?"#f9a8d4":color,w,pts:[p],line:tool==="line"||tool==="tape"};
   if(audioRec&&audioRec.pageId===cur.id)drawing.at=Math.round((Date.now()-audioRec.startedAt)/100)/10;
   if(tool==="eraser")drawing.ev=2;
   sheetStrokes(name).push(drawing);redrawInk(name);
@@ -1587,7 +1609,8 @@ function buildToolbar(){
    +`<button class="eraserbtn" id="eraserMinus" aria-label="Diminuir borracha" title="Diminuir borracha" ${eraserIdx===0?"disabled":""}>➖ Diminuir</button>`
    +`<span class="eraserprev" id="eraserPrev" style="width:${pv}px;height:${pv}px" title="tamanho da borracha">🧽</span>`
    +`<span class="erasersize" id="eraserSizeLabel">${el}</span>`
-   +`<button class="eraserbtn" id="eraserPlus" aria-label="Aumentar borracha" title="Aumentar borracha" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button></span>`;
+   +`<button class="eraserbtn" id="eraserPlus" aria-label="Aumentar borracha" title="Aumentar borracha" ${eraserIdx===ERASER_SIZES.length-1?"disabled":""}>➕ Aumentar</button>`
+   +`<button class="eraserbtn" id="eraserMarkerOnly" aria-pressed="${eraserOnlyMarker}" title="Apagar só o marca-texto, sem tocar na caneta" style="${eraserOnlyMarker?"background:var(--orange);color:#fff":""}">🖍️ Só marca-texto ${eraserOnlyMarker?"✓":""}</button></span>`;
  }else{
   const PEN_NAMES={"#111827":"Preta","#dc2626":"Vermelha","#2563eb":"Azul","#059669":"Verde","#f97316":"Laranja","#7c3aed":"Roxa","#db2777":"Rosa","#92400e":"Marrom"};
   $("#colorRow").innerHTML=beautifyBtn
@@ -1601,7 +1624,7 @@ function buildToolbar(){
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;zoomPan=(tool==="hand");buildToolbar();applyZoom();
   if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
-  if(tool==="eraser")toast("🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
+  if(tool==="eraser")toast(eraserOnlyMarker?"🖍️ Borracha só do marca-texto: passe por cima do destaque, a caneta fica.":"🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
   if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
  updateSelBar();syncRail();
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";zoomPan=false;buildToolbar();applyZoom()});
@@ -1614,6 +1637,8 @@ function buildToolbar(){
  const em=$("#eraserMinus"),ep=$("#eraserPlus");
  if(em)em.onclick=()=>setEraser(-1);
  if(ep)ep.onclick=()=>setEraser(1);
+ const emo=$("#eraserMarkerOnly");
+ if(emo)emo.onclick=()=>{eraserOnlyMarker=!eraserOnlyMarker;localStorage.setItem("jardel-notes-eraser-marker",eraserOnlyMarker?"1":"0");buildToolbar();toast(eraserOnlyMarker?"🖍️ Borracha só do marca-texto LIGADA: passe por cima do destaque e a caneta fica.":"🧽 Borracha normal: apaga tudo que passar por cima.")};
  $("#tbBeautify").onclick=()=>{beautify=!beautify;localStorage.setItem("jardel-notes-beautify",beautify?"1":"0");buildToolbar();
   toast(beautify?"✨ Ajeitar desenho LIGADO: linha torta fica reta e círculo/quadrado/seta ficam certinhos.":"Ajeitar desenho desligado: o traço fica do seu jeito.")};
  $("#tbUndo").onclick=doUndo;$("#tbRedo").onclick=doRedo;
@@ -1625,12 +1650,21 @@ function buildToolbar(){
  $("#tbCenter").onclick=()=>centerDoc(true);
  $("#tbMore").onclick=moreMenu;
 }
+function outlineMenu(){
+ const nb=notebooks.find(n=>n.id===(cur&&cur.nb));const list=nbPages(cur?cur.nb:curNb);
+ modal(`<h3>📑 Sumário — ${esc(nb?nb.name:"Caderno")}</h3><p>${list.length} página(s). Toque para pular direto.</p>`
+  +(list.length?list.map((p,i)=>`<button class="menuitem" data-outline="${p.id}" style="${cur&&p.id===cur.id?"border:3px solid var(--orange)":""}">${cur&&p.id===cur.id?"▶ ":""}${i+1}. ${p.fav?"⭐ ":""}${esc(pageDisplayTitle(p))}<small>${fmtDate(p.updated)}${pageTags(p).length?" · "+pageTags(p).map(t=>"#"+esc(t)).join(" "):""}</small></button>`).join(""):'<p>Nenhuma página neste caderno ainda.</p>')
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ document.querySelectorAll("[data-outline]").forEach(b=>b.onclick=()=>{closeModal();if(!cur||b.dataset.outline!==cur.id)openPage(b.dataset.outline)});
+}
 function moreMenu(){
  modal(`<h3>Mais opções</h3>
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
  <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
  <button class="menuitem" id="mFav">${cur&&cur.fav?"⭐ Desfavoritar esta página":"⭐ Favoritar esta página"}<small>${cur&&cur.fav?"tira a estrela; ela sai das Favoritas":"marca com estrela para achar rápido na tela inicial"}</small></button>
+ <button class="menuitem" id="mTags">🏷️ Etiquetas desta página<small>${cur&&pageTags(cur).length?pageTags(cur).map(t=>"#"+esc(t)).join(" "):"ex.: prova, revisão, dúvida — para achar rápido"}</small></button>
+ <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1647,6 +1681,8 @@ function moreMenu(){
  $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
  $("#mFav").onclick=async()=>{cur.fav=!cur.fav;closeModal();await saveNow();toast(cur.fav?"⭐ Página favoritada — fica em ⭐ Favoritas na tela inicial":"Estrela tirada desta página")};
+ $("#mTags").onclick=async()=>{closeModal();const v=await askText("🏷️ Etiquetas da página","Escreva separadas por vírgula (ex.: prova, revisão). Para tirar todas, escreva: nenhuma",pageTags(cur).join(", "),"Salvar etiquetas");if(v===null)return;cur.tags=(v.trim().toLowerCase()==="nenhuma")?[]:parseTags(v);await saveNow();toast(cur.tags.length?"🏷️ Etiquetas: "+cur.tags.map(t=>"#"+t).join(" ")+" — filtre na tela inicial":"Etiquetas tiradas desta página")};
+ $("#mOutline").onclick=()=>outlineMenu();
  $("#mCalc").onclick=()=>calcMenu();
  $("#mAudio").onclick=()=>audioMenu();
  $("#mFlash").onclick=()=>flashFromPage();
@@ -2060,7 +2096,7 @@ const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,
 function pageSearchText(p){
  const texts=[...(p.strokes||[]),...(p.scratch||[])].filter(st=>st.t==="text").map(st=>st.text).join(" ")+((p.audio&&p.audio.transcript)?" "+p.audio.transcript:"");
  const nb=notebooks.find(n=>n.id===p.nb);
- return {all:normTxt(p.title+" "+(nb?nb.name:"")+" "+texts),texts,nbName:nb?nb.name:""};
+ return {all:normTxt(p.title+" "+(nb?nb.name:"")+" "+pageTags(p).map(t=>"#"+t+" "+t).join(" ")+" "+texts),texts,nbName:nb?nb.name:""};
 }
 function renderSearch(){
  const q=normTxt($("#searchInput").value.trim());
@@ -2073,7 +2109,7 @@ function renderSearch(){
   const t=info.texts;const idx=normTxt(t).indexOf(q);
   const snip=idx>=0?"“"+esc(t.slice(Math.max(0,idx-25),idx+55))+"”":"";
   return `<button class="resultcard" data-result="${p.id}">${p.thumb?`<img src="${p.thumb}" alt="">`:""}<span><b>${esc(p.title)}</b><small>📒 ${esc(info.nbName)} · ${fmtDate(p.updated)}${snip?"<br>"+snip:""}</small></span></button>`}).join("")
-  :`<div class="empty">Nada encontrado para “${esc($("#searchInput").value.trim())}”.<br><small>A busca olha títulos, cadernos, textos digitados e transcrições de áudio das páginas.</small></div>`);
+  :`<div class="empty">Nada encontrado para “${esc($("#searchInput").value.trim())}”.<br><small>A busca olha títulos, cadernos, etiquetas, textos digitados e transcrições de áudio das páginas.</small></div>`);
  box.querySelectorAll("[data-result]").forEach(b=>b.onclick=()=>openPage(b.dataset.result));
 }
 $("#searchInput").addEventListener("input",renderSearch);
@@ -2146,7 +2182,7 @@ $("#qNew").onclick=newPageMenu;
 $("#qDoc").onclick=()=>$("#fileDoc").click();
 $("#qGuide").onclick=()=>guidedHelp(0);
 $("#qBackup").onclick=backupMenu;
-$("#qFav").onclick=()=>{favOnly=!favOnly;pageSelectMode=false;selectedPages.clear();renderHome();toast(favOnly?"⭐ Mostrando só as favoritas de todos os cadernos":"Voltou para as páginas do caderno");const t=$("#pagesTitle");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})};
+$("#qFav").onclick=()=>{favOnly=!favOnly;tagFilter="";pageSelectMode=false;selectedPages.clear();renderHome();toast(favOnly?"⭐ Mostrando só as favoritas de todos os cadernos":"Voltou para as páginas do caderno");const t=$("#pagesTitle");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})};
 
 /* ---------------- Install / help ---------------- */
 let installPrompt=null;
@@ -2177,7 +2213,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣4️⃣ <b>Correções v17:</b> segure uma <b>pasta</b> para renomear/apagar (cadernos ficam); <b>laço</b> circula o rabisco; <b>borracha</b> apaga a fita; <b>Ajustar</b> encaixa o zoom na tela; arraste a <b>divisão do rascunho</b> para mudar a altura; no modo leitura, <b>Sair</b> vermelho sempre volta.</p>
  <p>1️⃣5️⃣ <b>Zoom:</b> pinça amplia <b>no ponto entre os dedos</b>. Com zoom, <b>arraste com 1 dedo pra todo lado sem rabiscar</b>; toque <b>✏️ Rabiscar</b> na barrinha do zoom para escrever ampliado e <b>✋ Mover</b> para voltar a arrastar. <b>◎ Centro</b> centraliza e <b>⛶ Ajustar</b> encaixa na tela.</p>
  <p>1️⃣6️⃣ <b>Novidades v23:</b> <b>⭐ Favoritas</b> na tela inicial junta as páginas com estrela de todos os cadernos (marque em <b>☰ Mais → ⭐ Favoritar</b>); <b>☰ Mais → 🧮 Calcular</b> resolve a conta digitada (ex.: 15% de 200) e escreve o resultado na página; e o <b>áudio da aula</b>, onde o aparelho permite, ganha <b>transcrição em texto</b> para ler, copiar e achar na busca.</p>
- <p>1️⃣7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣7️⃣ <b>Novidades v24:</b> <b>☰ Mais → 🏷️ Etiquetas</b> marca a página (ex.: #prova, #revisão) e na tela inicial você filtra por etiqueta, igual pasta inteligente; com a <b>borracha</b> escolhida, o botão <b>🖍️ Só marca-texto</b> apaga só o destaque e mantém a caneta; e <b>☰ Mais → 📑 Sumário do caderno</b> lista as páginas para pular direto para uma.</p>
+ <p>1️⃣8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -2247,7 +2284,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=23;
+const APP_VERSION=24;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
