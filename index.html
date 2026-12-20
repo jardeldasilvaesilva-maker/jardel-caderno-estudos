@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 19/12/2026 — Jardel Notes v25 — 📌 nota adesiva com lista/tarefas, 🔒 travar página e 🎨 cor nas pastas</div>
+    <div class="ver">Atualizado em 20/12/2026 — Jardel Notes v26 — ✒️ caneta caligrafia, 📈 gráfico de função e 🧹 limpar por tipo</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -976,6 +976,9 @@ async function drawBg(name){
   x.fillText("perguntas e ideias",28,96);x.fillText("o que o professor explicou",360,96);x.fillText("em 2 ou 3 linhas, com suas palavras",150,c.height-168);
  }
 }
+function calliFactor(dx,dy){const len=Math.hypot(dx,dy);if(!len)return 1;
+ const ang=Math.atan2(dy,dx); // pena chata a 45°: grosso descendo p/ direita, fino subindo
+ return 0.30+1.55*Math.abs(Math.sin(ang+Math.PI/4))}
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
  if(s.t==="text"){x.fillStyle=s.c;const fs=s.size||44;x.font="800 "+fs+"px system-ui,Arial";const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
@@ -1004,6 +1007,12 @@ function drawStroke(x,s){
   for(let d=-rh;d<rw;d+=34){x.moveTo(rx+Math.max(0,d),ry+Math.max(0,-d));x.lineTo(rx+Math.min(rw,d+rh),ry+Math.min(rh,rh-Math.max(0,-d)))}
   x.stroke();x.globalAlpha=1;x.strokeStyle=s.c||"#f9a8d4";x.lineWidth=4;x.strokeRect(rx,ry,rw,rh);
   if(!s.revealed){x.fillStyle="rgba(0,0,0,.55)";x.font="800 30px system-ui,Arial";x.textAlign="center";x.fillText("toque para revelar",rx+rw/2,ry+rh/2+10);x.textAlign="left"}
+  x.restore();return}
+ if(s.t==="calli"){x.strokeStyle=s.c;const p=s.pts;
+  if(p.length===1){x.fillStyle=s.c;x.beginPath();x.arc(p[0][0],p[0][1],Math.max(2,s.w*0.9),0,7);x.fill();x.restore();return}
+  for(let i=1;i<p.length;i++){const dx=p[i][0]-p[i-1][0],dy=p[i][1]-p[i-1][1];
+   x.lineWidth=Math.max(1.2,s.w*calliFactor(dx,dy));
+   x.beginPath();x.moveTo(p[i-1][0],p[i-1][1]);x.lineTo(p[i][0],p[i][1]);x.stroke()}
   x.restore();return}
  if(s.t==="eraserMarker"){x.globalAlpha=0.45;x.strokeStyle="#ea580c";x.lineWidth=s.w;x.setLineDash([16,12])}
  else if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
@@ -1280,7 +1289,7 @@ $("#railNext").onclick=()=>goPage(1);
 document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.railTool;zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
  if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
  if(tool==="eraser")toast("🧽 Borracha pronta.");});
-$("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
+$("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker"&&tool!=="calli")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
 $("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoomTo(zoom*1.3);toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — arraste com ✋ Mover ou pinça. ◎ centraliza.":""))};
 $("#railCenter").onclick=()=>centerDoc(true);
 $("#zbHand").onclick=()=>{tool="hand";zoomPan=true;buildToolbar();applyZoom();toast("✋ Arraste com 1 dedo pra todo lado, sem rabiscar")};
@@ -1361,7 +1370,7 @@ function arrowPts(start,tip,barbLen){
  return [start,tip,b1,tip.slice(),b2];
 }
 function beautifyStroke(st){
- if(!beautify||st.t==="eraser"||st.t==="tape"||st.t==="text"||!st.pts||st.pts.length<3)return null;
+ if(!beautify||st.t==="eraser"||st.t==="tape"||st.t==="text"||st.t==="calli"||!st.pts||st.pts.length<3)return null;
  const pts=st.pts,a=pts[0],b=pts[pts.length-1];
  const bb=strokeBBox(st),w=bb.x2-bb.x1,h=bb.y2-bb.y1,diag=Math.hypot(w,h);
  const total=pathLength(pts),chord=distPt(a,b);
@@ -1627,7 +1636,7 @@ $("#btnClearScratch").onclick=async()=>{
   pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
 
 /* ---------------- Toolbar ---------------- */
-const TOOLS=[["pen","✏️","Caneta"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["tape","🩹","Fita revelar"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
+const TOOLS=[["pen","✏️","Caneta"],["calli","✒️","Caligrafia"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["tape","🩹","Fita revelar"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
 function buildToolbar(){
  $("#toolRow").innerHTML=TOOLS.map(([t,ic,label])=>`<button class="tool ${tool===t?"sel":""}" data-tool="${t}" aria-label="${label}" title="${label}"><span class="ic">${ic}</span>${label}</button>`).join("")
  +`<span class="tsep"></span>
@@ -1664,9 +1673,10 @@ function buildToolbar(){
   if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast(eraserOnlyMarker?"🖍️ Borracha só do marca-texto: passe por cima do destaque, a caneta fica.":"🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
+  if(tool==="calli")toast("✒️ Caneta caligrafia: traço grosso e fino igual pena de verdade — ótima para título bonito.");
   if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
  updateSelBar();syncRail();
- document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;tool="pen";zoomPan=false;buildToolbar();applyZoom()});
+ document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool!=="calli")tool="pen";zoomPan=false;buildToolbar();applyZoom()});
  document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";zoomPan=false;buildToolbar();applyZoom();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
  const cc=$("#customColor");if(cc)cc.oninput=e=>{color=e.target.value};
@@ -1727,6 +1737,7 @@ function moreMenu(){
  <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
  <button class="menuitem" id="mSticky">📌 Nota adesiva<small>lembrete, lista ou tarefas colados na página — dá para mover com Selecionar</small></button>
  <button class="menuitem" id="mLock">${cur&&cur.locked?"🔓 Destravar página":"🔒 Travar página"}<small>${cur&&cur.locked?"volta a poder rabiscar e apagar":"ninguém rabisca nem apaga sem querer; zoom e leitura continuam"}</small></button>
+ <button class="menuitem" id="mGraph">📈 Gráfico de função<small>digite f(x) = x^2 - 2x + 1 e o gráfico desenha na página</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1735,6 +1746,7 @@ function moreMenu(){
  <button class="menuitem" id="mPasteSel">📌 Colar rabisco copiado<small>cola nesta página o que você copiou</small></button>
  <button class="menuitem" id="mDup">📄 Duplicar página</button>
  <button class="menuitem" id="mMove">📚 Mover para outro caderno</button>
+ <button class="menuitem" id="mClearType">🧹 Limpar por tipo<small>apaga só marca-texto, só caneta, só textos/notas ou só fitas</small></button>
  <button class="menuitem" id="mClearMain">🧹 Limpar rabiscos da questão<small>mantém o print/folha</small></button>
  <button class="menuitem" id="mDelete">🗑️ Apagar esta página</button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
@@ -1748,6 +1760,8 @@ function moreMenu(){
  $("#mLock").onclick=async()=>{cur.locked=!cur.locked;closeModal();clearSelection();await saveNow();toast(cur.locked?"🔒 Página travada: rabisco e borracha não mudam nada.":"🔓 Página destravada: pode rabiscar de novo.")};
  $("#mSticky").onclick=()=>stickyMenu();
  $("#mCalc").onclick=()=>calcMenu();
+ $("#mGraph").onclick=()=>graphMenu();
+ $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
  $("#mFlash").onclick=()=>flashFromPage();
  $("#mRead").onclick=()=>{closeModal();setReading(true)};
@@ -2155,6 +2169,146 @@ function calcMenu(){
  setTimeout(()=>inp.focus(),60);
 }
 
+
+/* ---------------- v26: gráfico de função f(x) desenhado na página ---------------- */
+function fnEval(expr,xVal){
+ let src=String(expr||"").trim().toLowerCase()
+  .replace(/^f\s*\(\s*x\s*\)\s*=/,"").replace(/^y\s*=/,"")
+  .replace(/raiz\s+quadrada\s+de/g,"sqrt").replace(/raiz\s+de/g,"sqrt").replace(/raiz/g,"sqrt")
+  .replace(/×/g,"*").replace(/÷/g,"/").replace(/π/g,"pi").replace(/²/g,"^2").replace(/³/g,"^3")
+  .replace(/\bsen\b/g,"sin").replace(/\btg\b/g,"tan").replace(/\blog\b/g,"log10");
+ const toks=[];let i=0;
+ while(i<src.length){
+  const ch=src[i];
+  if(/\s/.test(ch)){i++;continue}
+  if(/[0-9]/.test(ch)||((ch===","||ch===".")&&/[0-9]/.test(src[i+1]||""))){
+   let num="";
+   while(i<src.length&&/[0-9.,]/.test(src[i]))num+=src[i++];
+   if(num.includes(",")&&num.includes("."))num=num.replace(/\./g,"").replace(",",".");
+   else num=num.replace(",",".");
+   const v=parseFloat(num);if(!isFinite(v))throw new Error("número");
+   toks.push({t:"num",v});continue;
+  }
+  if(/[a-z]/.test(ch)){let w="";while(i<src.length&&/[a-z0-9]/.test(src[i]))w+=src[i++];toks.push({t:"word",v:w});continue}
+  if("+-*/^%()".includes(ch)){toks.push({t:ch});i++;continue}
+  throw new Error("símbolo "+ch);
+ }
+ if(!toks.length)throw new Error("vazia");
+ let pos=0;const peek=()=>toks[pos],next=()=>toks[pos++];
+ function parseExpr(){let v=parseTerm();while(peek()&&(peek().t==="+"||peek().t==="-")){const op=next().t;const r=parseTerm();v=op==="+"?v+r:v-r}return v}
+ function parseTerm(){let v=parseFactor();
+  for(;;){const p=peek();
+   if(p&&(p.t==="*"||p.t==="/")){const op=next().t;const r=parseFactor();v=op==="*"?v*r:v/r}
+   else if(p&&(p.t==="num"||p.t==="word"||p.t==="(")){v=v*parseFactor()}
+   else break}
+  return v}
+ function parseFactor(){const base=parseUnary();if(peek()&&peek().t==="^"){next();return Math.pow(base,parseFactor())}return base}
+ function parseUnary(){if(peek()&&peek().t==="-"){next();return -parseUnary()}if(peek()&&peek().t==="+"){next();return parseUnary()}return parsePostfix()}
+ function parsePostfix(){let v=parseAtom();while(peek()&&peek().t==="%"){next();v=v/100}return v}
+ function parseAtom(){const tk=next();if(!tk)throw new Error("incompleta");
+  if(tk.t==="num")return tk.v;
+  if(tk.t==="("){const v=parseExpr();if(!peek()||peek().t!==")")throw new Error("parêntese");next();return v}
+  if(tk.t==="word"){
+   if(tk.v==="x")return xVal;
+   if(tk.v==="pi")return Math.PI;
+   if(tk.v==="e")return Math.E;
+   const FNS={sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,log10:Math.log10,ln:Math.log,exp:Math.exp};
+   if(FNS[tk.v]){
+    let arg;if(peek()&&peek().t==="("){next();arg=parseExpr();if(!peek()||peek().t!==")")throw new Error("parêntese");next()}else arg=parseUnary();
+    return FNS[tk.v](arg);
+   }
+   throw new Error("palavra "+tk.v);
+  }
+  throw new Error("função incompleta");}
+ const v=parseExpr();
+ if(pos<toks.length)throw new Error("sobrou símbolo");
+ return v;
+}
+function graphStrokes(expr){
+ const X0=90,X1=W-90,Y0=210,Y1=820,xMin=-5,xMax=5,N=220;
+ const xs=[],ys=[];
+ for(let i=0;i<=N;i++){const xv=xMin+(xMax-xMin)*i/N;let yv;try{yv=fnEval(expr,xv)}catch(e){throw e}
+  xs.push(xv);ys.push(isFinite(yv)?yv:NaN)}
+ const finite=ys.filter(v=>isFinite(v));
+ if(finite.length<10)throw new Error("quase nenhum ponto válido nesse intervalo");
+ const sorted=[...finite].sort((a,b)=>a-b);
+ let yMin=sorted[Math.floor(sorted.length*0.02)],yMax=sorted[Math.ceil(sorted.length*0.98)-1];
+ if(yMin>0)yMin=Math.min(0,yMin);if(yMax<0)yMax=Math.max(0,yMax);
+ if(yMax-yMin<1){yMax+=0.5;yMin-=0.5}
+ const pad=(yMax-yMin)*0.12;yMin-=pad;yMax+=pad;
+ const px=xv=>X0+(xv-xMin)/(xMax-xMin)*(X1-X0);
+ const py=yv=>Y1-(yv-yMin)/(yMax-yMin)*(Y1-Y0);
+ const out=[];
+ const axisC="#64748b",gridC="#cbd5e1";
+ for(let gx=Math.ceil(xMin);gx<=xMax;gx++){if(gx===0)continue;
+  out.push({t:"pen",c:gridC,w:2,pts:[[px(gx),Y0],[px(gx),Y1]]})}
+ const stepY=Math.pow(10,Math.floor(Math.log10((yMax-yMin)/6)))||1;
+ for(let gy=Math.ceil(yMin/stepY)*stepY;gy<=yMax;gy+=stepY){if(Math.abs(gy)<stepY/2)continue;
+  out.push({t:"pen",c:gridC,w:2,pts:[[X0,py(gy)],[X1,py(gy)]]})}
+ if(yMin<0&&yMax>0)out.push({t:"pen",c:axisC,w:4,pts:[[X0,py(0)],[X1,py(0)]]});
+ if(xMin<0&&xMax>0)out.push({t:"pen",c:axisC,w:4,pts:[[px(0),Y0],[px(0),Y1]]});
+ out.push({t:"text",c:axisC,size:30,pts:[[X1-26,(yMin<0&&yMax>0?py(0):Y1)+38]],text:"x"});
+ out.push({t:"text",c:axisC,size:30,pts:[[px(0)+14,Y0+34]],text:"y"});
+ let seg=[];
+ const flush=()=>{if(seg.length>1)out.push({t:"pen",c:color,w:7,pts:seg});seg=[]};
+ for(let i=0;i<=N;i++){const yv=ys[i];
+  if(!isFinite(yv)||yv<yMin||yv>yMax){flush();continue}
+  const pt=[Math.round(px(xs[i])*10)/10,Math.round(py(yv)*10)/10];
+  if(seg.length&&Math.abs(pt[1]-seg[seg.length-1][1])>(Y1-Y0)*0.55)flush();
+  seg.push(pt)}
+ flush();
+ const clean=String(expr).trim().replace(/^f\s*\(\s*x\s*\)\s*=/i,"").trim();
+ out.push({t:"text",c:color,size:42,pts:[[X0,150]],text:"f(x) = "+clean});
+ return out;
+}
+function graphMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para desenhar o gráfico.");return}
+ modal(`<h3>📈 Gráfico de função</h3>
+ <p>Digite a função do seu jeito: <b>x^2 - 2x + 1</b>, <b>2x + 1</b>, <b>sen(x)</b>, <b>raiz de x</b>… O gráfico desenha na página (x de -5 a 5) e dá para mover com <b>⬚ Selecionar</b>.</p>
+ <input type="text" id="graphInput" autocomplete="off" placeholder="Ex.: x^2 - 2x + 1" aria-label="Função para desenhar">
+ <div class="calcchips">${["x^2 - 2x + 1","2x + 1","sen(x)","x^3 - x","1/x"].map(e=>`<button type="button" data-graph-ex="${e}">${e}</button>`).join("")}</div>
+ <div class="calcresult" id="graphOut">Digite a função…</div>
+ <button class="btn" id="graphDraw" style="width:100%" disabled>📈 Desenhar na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Fechar</button>`);
+ const inp=$("#graphInput"),out=$("#graphOut"),bd=$("#graphDraw");
+ const update=()=>{const e=inp.value.trim();
+  if(!e){out.className="calcresult";out.textContent="Digite a função…";bd.disabled=true;return}
+  try{const v0=fnEval(e,0),v1=fnEval(e,1);
+   out.className="calcresult";out.textContent="f(0) = "+(isFinite(v0)?fmtCalc(v0):"—")+" · f(1) = "+(isFinite(v1)?fmtCalc(v1):"—")+" — pronto para desenhar";
+   bd.disabled=false}
+  catch(err){out.className="calcresult err";out.textContent="Não entendi essa função ("+err.message+"). Use x, números, + - * / ^ e parênteses.";bd.disabled=true}};
+ inp.addEventListener("input",update);
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!bd.disabled)bd.click()});
+ document.querySelectorAll("[data-graph-ex]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.graphEx;update();inp.focus()});
+ bd.onclick=()=>{if(!cur)return;
+  let strokes;try{strokes=graphStrokes(inp.value)}catch(err){toast("Não consegui desenhar: "+err.message);return}
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("📈 Gráfico desenhado ✓ Arraste a caixa laranja para o lugar certo.")};
+ setTimeout(()=>inp.focus(),60);
+}
+
+/* ---------------- v26: limpar por tipo (só um tipo de rabisco) ---------------- */
+const CLEAR_KINDS=[
+ ["marker","🖍️ Só marca-texto","some o destaque, a caneta fica",st=>st.t==="marker"],
+ ["ink","✏️ Só caneta e caligrafia","some o rabisco de caneta, o resto fica",st=>st.t==="pen"||st.t==="calli"],
+ ["text","🔤 Só textos e notas adesivas","some texto digitado e nota colada",st=>st.t==="text"||st.t==="sticky"],
+ ["tape","🩹 Só fitas revelar","some as fitas que cobrem a resposta",st=>st.t==="tape"],
+];
+function clearTypeMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para limpar.");return}
+ const counts=CLEAR_KINDS.map(([k,label,sub,test])=>({k,label,sub,n:cur.strokes.filter(test).length}));
+ modal(`<h3>🧹 Limpar por tipo</h3><p>Apaga <b>só um tipo</b> de rabisco desta página. Dá para voltar com <b>Desfazer</b>.</p>`
+  +counts.map(c=>`<button class="menuitem" data-clear-kind="${c.k}" ${c.n?"":"disabled style=\"opacity:.45\""}>${c.label} (${c.n})<small>${c.sub}</small></button>`).join("")
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ document.querySelectorAll("[data-clear-kind]").forEach(b=>b.onclick=()=>{
+  const kind=CLEAR_KINDS.find(c=>c[0]===b.dataset.clearKind);if(!kind)return;
+  const before=cur.strokes.length;
+  pushUndo();cur.strokes=cur.strokes.filter(st=>!kind[3](st));
+  closeModal();clearSelection(false);redrawInk("main");scheduleSave();
+  toast("🧹 "+kind[1].replace(/^\S+\s/,"")+" apagado(s): "+(before-cur.strokes.length)+" item(ns). Desfazer volta atrás.")});
+}
+
 /* ---------------- Busca nas anotações ---------------- */
 const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function pageSearchText(p){
@@ -2279,7 +2433,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣6️⃣ <b>Novidades v23:</b> <b>⭐ Favoritas</b> na tela inicial junta as páginas com estrela de todos os cadernos (marque em <b>☰ Mais → ⭐ Favoritar</b>); <b>☰ Mais → 🧮 Calcular</b> resolve a conta digitada (ex.: 15% de 200) e escreve o resultado na página; e o <b>áudio da aula</b>, onde o aparelho permite, ganha <b>transcrição em texto</b> para ler, copiar e achar na busca.</p>
  <p>1️⃣7️⃣ <b>Novidades v24:</b> <b>☰ Mais → 🏷️ Etiquetas</b> marca a página (ex.: #prova, #revisão) e na tela inicial você filtra por etiqueta, igual pasta inteligente; com a <b>borracha</b> escolhida, o botão <b>🖍️ Só marca-texto</b> apaga só o destaque e mantém a caneta; e <b>☰ Mais → 📑 Sumário do caderno</b> lista as páginas para pular direto para uma.</p>
  <p>1️⃣8️⃣ <b>Novidades v25:</b> <b>☰ Mais → 📌 Nota adesiva</b> cola lembrete, lista ou tarefas na página (mova com <b>⬚ Selecionar</b> e ache o texto na busca); <b>☰ Mais → 🔒 Travar página</b> impede rabiscar/apagar sem querer; e <b>segurar uma pasta</b> agora deixa escolher a <b>🎨 cor da pasta</b> para achar rápido.</p>
- <p>1️⃣9️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>1️⃣9️⃣ <b>Novidades v26:</b> <b>✒️ Caligrafia</b> na barra de ferramentas escreve com traço grosso e fino igual pena de verdade (título bonito!); <b>☰ Mais → 📈 Gráfico de função</b> desenha f(x) na página (ex.: x^2 - 2x + 1); e <b>☰ Mais → 🧹 Limpar por tipo</b> apaga só marca-texto, só caneta, só textos/notas ou só fitas.</p>
+ <p>2️⃣0️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -2349,7 +2504,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=25;
+const APP_VERSION=26;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
