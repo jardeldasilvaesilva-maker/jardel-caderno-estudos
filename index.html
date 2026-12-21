@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 20/12/2026 — Jardel Notes v26 — ✒️ caneta caligrafia, 📈 gráfico de função e 🧹 limpar por tipo</div>
+    <div class="ver">Atualizado em 21/12/2026 — Jardel Notes v27 — 🔢 resolver equação passo a passo, 📋 tabela na página e 📅 planner da semana</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1738,6 +1738,9 @@ function moreMenu(){
  <button class="menuitem" id="mSticky">📌 Nota adesiva<small>lembrete, lista ou tarefas colados na página — dá para mover com Selecionar</small></button>
  <button class="menuitem" id="mLock">${cur&&cur.locked?"🔓 Destravar página":"🔒 Travar página"}<small>${cur&&cur.locked?"volta a poder rabiscar e apagar":"ninguém rabisca nem apaga sem querer; zoom e leitura continuam"}</small></button>
  <button class="menuitem" id="mGraph">📈 Gráfico de função<small>digite f(x) = x^2 - 2x + 1 e o gráfico desenha na página</small></button>
+ <button class="menuitem" id="mEq">🔢 Resolver equação<small>digite 2x + 3 = 11 ou x^2 - 5x + 6 = 0 e veja o passo a passo na página</small></button>
+ <button class="menuitem" id="mTable">📋 Tabela na página<small>grade pronta para comparar, resumir e revisar — escreva por cima</small></button>
+ <button class="menuitem" id="mPlanner">📅 Planner da semana<small>segunda a domingo com data e quadradinhos de tarefa</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1760,6 +1763,9 @@ function moreMenu(){
  $("#mLock").onclick=async()=>{cur.locked=!cur.locked;closeModal();clearSelection();await saveNow();toast(cur.locked?"🔒 Página travada: rabisco e borracha não mudam nada.":"🔓 Página destravada: pode rabiscar de novo.")};
  $("#mSticky").onclick=()=>stickyMenu();
  $("#mCalc").onclick=()=>calcMenu();
+ $("#mEq").onclick=()=>eqMenu();
+ $("#mTable").onclick=()=>tableMenu();
+ $("#mPlanner").onclick=()=>plannerMenu();
  $("#mGraph").onclick=()=>graphMenu();
  $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
@@ -2309,6 +2315,209 @@ function clearTypeMenu(){
   toast("🧹 "+kind[1].replace(/^\S+\s/,"")+" apagado(s): "+(before-cur.strokes.length)+" item(ns). Desfazer volta atrás.")});
 }
 
+
+/* ---------------- v27: resolver equação (1º e 2º grau) passo a passo ---------------- */
+function polyCoeffs(side){
+ const f=xv=>fnEval(side,xv);
+ let y0,y1,ym1;
+ try{y0=f(0);y1=f(1);ym1=f(-1)}catch(e){throw new Error("não entendi um dos lados ("+e.message+")")}
+ if(![y0,y1,ym1].every(isFinite))throw new Error("a equação precisa ser do 1º ou 2º grau, ex.: 2x + 3 = 11");
+ const c=y0, a=(y1+ym1-2*y0)/2, b=(y1-ym1)/2;
+ for(const xv of [2,-2,3]){
+  let yv;try{yv=f(xv)}catch(e){throw new Error("a equação precisa ser do 1º ou 2º grau")}
+  if(!isFinite(yv)||Math.abs(yv-(a*xv*xv+b*xv+c))>1e-6*Math.max(1,Math.abs(yv)))
+   throw new Error("só resolvo equação do 1º ou 2º grau (sem raiz de x, 1/x, sen(x)…)");
+ }
+ const clean=v=>Math.abs(v)<1e-9?0:Math.round(v*1e10)/1e10;
+ return [clean(a),clean(b),clean(c)];
+}
+function fmtCoef(v){return fmtCalc(v)}
+function polyText(a,b,c){
+ const parts=[];
+ const term=(v,suf)=>{if(v===0)return;
+  const abs=Math.abs(v);
+  const body=(suf&&(abs===1)?"":fmtCoef(abs))+suf;
+  if(!parts.length)parts.push((v<0?"-":"")+body);
+  else parts.push((v<0?" - ":" + ")+body)};
+ term(a,"x²");term(b,"x");term(c,"");
+ return parts.length?parts.join(""):"0";
+}
+function solveEquation(expr){
+ const raw=String(expr||"").trim();
+ if(!raw)throw new Error("digite a equação");
+ const sides=raw.split("=");
+ if(sides.length>2)throw new Error("use um sinal de = só");
+ const L=polyCoeffs(sides[0]);
+ const R=sides.length===2?polyCoeffs(sides[1]):[0,0,0];
+ const a=L[0]-R[0], b=L[1]-R[1], c=L[2]-R[2];
+ const steps=[raw.replace(/\^2/g,"²")];
+ let answer;
+ if(a===0&&b===0){
+  answer=c===0?"Todo x serve (equação sempre verdadeira)":"Sem solução (os lados nunca se igualam)";
+  steps.push(polyText(a,b,c)+" = 0",answer);
+ }else if(a===0){
+  const x=-c/b;
+  steps.push(polyText(a,b,c)+" = 0");
+  steps.push(fmtCoef(b)+"x = "+fmtCoef(-c));
+  steps.push("x = "+fmtCoef(-c)+" ÷ "+fmtCoef(b));
+  answer="x = "+fmtCalc(x);
+  steps.push(answer);
+ }else{
+  const delta=b*b-4*a*c;
+  steps.push(polyText(a,b,c)+" = 0");
+  steps.push("a = "+fmtCoef(a)+" · b = "+fmtCoef(b)+" · c = "+fmtCoef(c));
+  steps.push("Δ = b² - 4ac = "+fmtCoef(b*b)+" - "+fmtCoef(4*a*c)+" = "+fmtCalc(delta));
+  if(delta<0){
+   answer="Sem raiz real (Δ negativo)";
+   steps.push(answer);
+  }else if(delta===0){
+   const x=-b/(2*a);
+   steps.push("x = -b ÷ 2a = "+fmtCoef(-b)+" ÷ "+fmtCoef(2*a));
+   answer="x = "+fmtCalc(x)+" (raiz dupla)";
+   steps.push(answer);
+  }else{
+   const sq=Math.sqrt(delta);
+   const x1=(-b+sq)/(2*a), x2=(-b-sq)/(2*a);
+   const sqTxt=Number.isInteger(sq)?fmtCalc(sq):"√"+fmtCalc(delta)+" ≈ "+fmtCalc(sq);
+   steps.push("√Δ = "+sqTxt);
+   steps.push("x = (-b ± √Δ) ÷ 2a");
+   answer="x₁ = "+fmtCalc(x1)+" · x₂ = "+fmtCalc(x2);
+   steps.push(answer);
+  }
+ }
+ return {a,b,c,steps,answer};
+}
+function eqStrokes(expr){
+ const sol=solveEquation(expr);
+ const out=[{t:"text",c:color,size:46,pts:[[80,150]],text:"🔢 "+sol.steps[0]}];
+ sol.steps.slice(1).forEach((ln,i)=>{
+  const last=i===sol.steps.length-2;
+  out.push({t:"text",c:last?"#059669":color,size:last?48:42,pts:[[110,250+i*92]],text:(last?"✓ ":"")+ln});
+ });
+ return out;
+}
+function eqMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para resolver a equação.");return}
+ modal(`<h3>🔢 Resolver equação</h3>
+ <p>Digite do seu jeito: <b>2x + 3 = 11</b>, <b>x^2 - 5x + 6 = 0</b>, <b>3(x - 1) = 12</b>… O passo a passo escreve na página e dá para mover com <b>⬚ Selecionar</b>.</p>
+ <input type="text" id="eqInput" autocomplete="off" placeholder="Ex.: x^2 - 5x + 6 = 0" aria-label="Equação para resolver">
+ <div class="calcchips">${["2x + 3 = 11","x^2 - 5x + 6 = 0","3(x - 1) = 12","x^2 = 49"].map(e=>`<button type="button" data-eq-ex="${e}">${e}</button>`).join("")}</div>
+ <div class="calcresult" id="eqOut">Digite a equação…</div>
+ <button class="btn" id="eqDraw" style="width:100%" disabled>✍️ Escrever passo a passo na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Fechar</button>`);
+ const inp=$("#eqInput"),out=$("#eqOut"),bd=$("#eqDraw");
+ const update=()=>{const e=inp.value.trim();
+  if(!e){out.className="calcresult";out.textContent="Digite a equação…";bd.disabled=true;return}
+  try{const sol=solveEquation(e);
+   out.className="calcresult";out.textContent="✓ "+sol.answer+" — pronto para escrever";
+   bd.disabled=false}
+  catch(err){out.className="calcresult err";out.textContent="Não consegui: "+err.message+".";bd.disabled=true}};
+ inp.addEventListener("input",update);
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!bd.disabled)bd.click()});
+ document.querySelectorAll("[data-eq-ex]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.eqEx;update();inp.focus()});
+ bd.onclick=()=>{if(!cur)return;
+  let strokes;try{strokes=eqStrokes(inp.value)}catch(err){toast("Não consegui resolver: "+err.message);return}
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("🔢 Equação resolvida ✓ Arraste a caixa laranja para o lugar certo.")};
+ setTimeout(()=>inp.focus(),60);
+}
+
+/* ---------------- v27: tabela na página ---------------- */
+function tableStrokes(rows,cols,headers){
+ rows=Math.max(1,Math.min(12,Math.round(rows)||4));
+ cols=Math.max(2,Math.min(6,Math.round(cols)||3));
+ headers=(headers||[]).map(h=>String(h||"").trim()).filter(Boolean).slice(0,cols);
+ const X0=70,X1=W-70,Y0=170;
+ const headH=headers.length?86:0;
+ const rowH=Math.min(120,Math.max(64,(1180-headH)/rows));
+ const colW=(X1-X0)/cols, totalH=headH+rowH*rows;
+ const out=[],lineC="#64748b";
+ if(headers.length)out.push({t:"marker",c:"#2563eb",w:Math.max(8,headH/5),pts:[[X0+8,Y0+headH/2],[X1-8,Y0+headH/2]]});
+ for(let i=0;i<=rows;i++){const y=Y0+headH+i*rowH;
+  out.push({t:"pen",c:lineC,w:i===0||i===rows?5:3,pts:[[X0,y],[X1,y]]})}
+ if(headers.length)out.push({t:"pen",c:lineC,w:5,pts:[[X0,Y0],[X1,Y0]]});
+ for(let j=0;j<=cols;j++){const x=X0+j*colW;
+  out.push({t:"pen",c:lineC,w:j===0||j===cols?5:3,pts:[[x,Y0],[x,Y0+totalH]]})}
+ headers.forEach((h,j)=>{
+  const maxChars=Math.max(4,Math.floor(colW/21));
+  const txt=h.length>maxChars?h.slice(0,maxChars-1)+"…":h;
+  out.push({t:"text",c:"#1e3a8a",size:36,pts:[[X0+j*colW+18,Y0+headH/2+13]],text:txt});
+ });
+ return out;
+}
+function tableMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar a tabela.");return}
+ modal(`<h3>📋 Tabela na página</h3>
+ <p>Grade pronta para comparar e resumir (ex.: sinais vitais, medicamentos). Depois é só escrever por cima com a caneta.</p>
+ <div class="row" style="gap:10px">
+  <label style="flex:1;font-weight:800">Colunas (2 a 6)<input type="number" id="tbCols" min="2" max="6" value="3" style="width:100%;box-sizing:border-box;margin-top:6px"></label>
+  <label style="flex:1;font-weight:800">Linhas (1 a 12)<input type="number" id="tbRows" min="1" max="12" value="4" style="width:100%;box-sizing:border-box;margin-top:6px"></label>
+ </div>
+ <p style="margin:12px 0 6px;font-weight:800">Títulos das colunas (opcional, separados por vírgula)</p>
+ <input type="text" id="tbHeads" autocomplete="off" placeholder="Ex.: Sinal, Valor normal, Observação" aria-label="Títulos das colunas">
+ <button class="btn" id="tbDraw" style="width:100%;margin-top:14px">📋 Colar tabela na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ $("#tbDraw").onclick=()=>{if(!cur)return;
+  const cols=parseInt($("#tbCols").value,10),rows=parseInt($("#tbRows").value,10);
+  if(!(cols>=2&&cols<=6)){toast("⚠️ Colunas: escolha de 2 a 6.");return}
+  if(!(rows>=1&&rows<=12)){toast("⚠️ Linhas: escolha de 1 a 12.");return}
+  const heads=$("#tbHeads").value.split(",").map(h=>h.trim()).filter(Boolean);
+  const strokes=tableStrokes(rows,cols,heads);
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("📋 Tabela colada ✓ Escreva por cima ou arraste a caixa laranja.")};
+}
+
+/* ---------------- v27: planner da semana ---------------- */
+function weekMonday(base){
+ const d=new Date(base);d.setHours(0,0,0,0);
+ const dow=(d.getDay()+6)%7; // 0 = segunda
+ d.setDate(d.getDate()-dow);
+ return d;
+}
+function plannerStrokes(base){
+ const mon=weekMonday(base);
+ const names=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+ const dd=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
+ const sun=new Date(mon);sun.setDate(sun.getDate()+6);
+ const out=[{t:"text",c:color,size:48,pts:[[70,130]],text:"📅 Semana de "+dd(mon)+" a "+dd(sun)}];
+ const X0=70,X1=W-70,Y0=190,boxH=148,gap=14;
+ names.forEach((name,i)=>{
+  const d=new Date(mon);d.setDate(d.getDate()+i);
+  const y=Y0+i*(boxH+gap);
+  const today=new Date();today.setHours(0,0,0,0);
+  const isToday=d.getTime()===today.getTime();
+  out.push({t:"pen",c:isToday?"#f97316":"#94a3b8",w:isToday?6:3,
+   pts:[[X0,y],[X1,y],[X1,y+boxH],[X0,y+boxH],[X0,y]]});
+  out.push({t:"text",c:isToday?"#ea580c":"#334155",size:38,pts:[[X0+24,y+52]],
+   text:name+" "+dd(d)+(isToday?" · hoje":"")});
+  for(let k=0;k<3;k++){
+   const cy=y+78+k*0; // quadradinhos na mesma linha, para riscar a tarefa feita
+   const cx=X0+24+k*300;
+   out.push({t:"pen",c:"#94a3b8",w:3,pts:[[cx,cy],[cx+34,cy],[cx+34,cy+34],[cx,cy+34],[cx,cy]]});
+   out.push({t:"pen",c:"#cbd5e1",w:2,pts:[[cx+48,cy+32],[cx+272,cy+32]]});
+  }
+ });
+ return out;
+}
+function plannerMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o planner.");return}
+ modal(`<h3>📅 Planner da semana</h3>
+ <p>Segunda a domingo com as datas e quadradinhos para riscar a tarefa feita. Ótimo numa folha nova, um planner por semana de estudo.</p>
+ <button class="menuitem" id="plThis">📅 Esta semana<small>com o dia de hoje destacado em laranja</small></button>
+ <button class="menuitem" id="plNext">⏭️ Semana que vem<small>para já deixar a próxima semana pronta</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ const draw=offset=>{if(!cur)return;
+  const base=new Date();base.setDate(base.getDate()+offset);
+  const strokes=plannerStrokes(base);
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("📅 Planner colado ✓ Escreva as tarefas do dia nos quadradinhos.")};
+ $("#plThis").onclick=()=>draw(0);
+ $("#plNext").onclick=()=>draw(7);
+}
+
 /* ---------------- Busca nas anotações ---------------- */
 const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function pageSearchText(p){
@@ -2434,7 +2643,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣7️⃣ <b>Novidades v24:</b> <b>☰ Mais → 🏷️ Etiquetas</b> marca a página (ex.: #prova, #revisão) e na tela inicial você filtra por etiqueta, igual pasta inteligente; com a <b>borracha</b> escolhida, o botão <b>🖍️ Só marca-texto</b> apaga só o destaque e mantém a caneta; e <b>☰ Mais → 📑 Sumário do caderno</b> lista as páginas para pular direto para uma.</p>
  <p>1️⃣8️⃣ <b>Novidades v25:</b> <b>☰ Mais → 📌 Nota adesiva</b> cola lembrete, lista ou tarefas na página (mova com <b>⬚ Selecionar</b> e ache o texto na busca); <b>☰ Mais → 🔒 Travar página</b> impede rabiscar/apagar sem querer; e <b>segurar uma pasta</b> agora deixa escolher a <b>🎨 cor da pasta</b> para achar rápido.</p>
  <p>1️⃣9️⃣ <b>Novidades v26:</b> <b>✒️ Caligrafia</b> na barra de ferramentas escreve com traço grosso e fino igual pena de verdade (título bonito!); <b>☰ Mais → 📈 Gráfico de função</b> desenha f(x) na página (ex.: x^2 - 2x + 1); e <b>☰ Mais → 🧹 Limpar por tipo</b> apaga só marca-texto, só caneta, só textos/notas ou só fitas.</p>
- <p>2️⃣0️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣0️⃣ <b>Novidades v27:</b> <b>☰ Mais → 🔢 Resolver equação</b> resolve 1º e 2º grau com passo a passo na página (ex.: x^2 - 5x + 6 = 0); <b>☰ Mais → 📋 Tabela na página</b> cola grade com títulos para comparar e resumir; e <b>☰ Mais → 📅 Planner da semana</b> monta segunda a domingo com datas e quadradinhos de tarefa.</p>
+ <p>2️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -2504,7 +2714,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=26;
+const APP_VERSION=27;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
