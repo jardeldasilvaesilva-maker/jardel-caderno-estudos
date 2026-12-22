@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 21/12/2026 — Jardel Notes v27 — 🔢 resolver equação passo a passo, 📋 tabela na página e 📅 planner da semana</div>
+    <div class="ver">Atualizado em 22/12/2026 — Jardel Notes v28 — 🧠 mapa mental, 🕰️ linha do tempo e 🔄 diagrama de ciclo na página</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1741,6 +1741,9 @@ function moreMenu(){
  <button class="menuitem" id="mEq">🔢 Resolver equação<small>digite 2x + 3 = 11 ou x^2 - 5x + 6 = 0 e veja o passo a passo na página</small></button>
  <button class="menuitem" id="mTable">📋 Tabela na página<small>grade pronta para comparar, resumir e revisar — escreva por cima</small></button>
  <button class="menuitem" id="mPlanner">📅 Planner da semana<small>segunda a domingo com data e quadradinhos de tarefa</small></button>
+ <button class="menuitem" id="mMind">🧠 Mapa mental<small>tema no centro e ramos coloridos para resumir a matéria</small></button>
+ <button class="menuitem" id="mTimeline">🕰️ Linha do tempo<small>datas e acontecimentos em ordem, um embaixo do outro</small></button>
+ <button class="menuitem" id="mCycle">🔄 Diagrama de ciclo<small>etapas em círculo com setas — processo que se repete</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1766,6 +1769,9 @@ function moreMenu(){
  $("#mEq").onclick=()=>eqMenu();
  $("#mTable").onclick=()=>tableMenu();
  $("#mPlanner").onclick=()=>plannerMenu();
+ $("#mMind").onclick=()=>mindMenu();
+ $("#mTimeline").onclick=()=>timelineMenu();
+ $("#mCycle").onclick=()=>cycleMenu();
  $("#mGraph").onclick=()=>graphMenu();
  $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
@@ -2518,6 +2524,153 @@ function plannerMenu(){
  $("#plNext").onclick=()=>draw(7);
 }
 
+/* ---------------- v28: mapa mental, linha do tempo e diagrama de ciclo ---------------- */
+function wrapLinesV28(text,maxChars,maxLines){
+ const words=String(text||"").trim().split(/\s+/).filter(Boolean);const lines=[];let cur="";
+ for(const wd of words){const w=wd.length>maxChars?wd.slice(0,maxChars-1)+"…":wd;
+  if(!cur)cur=w;else if((cur+" "+w).length<=maxChars)cur+=" "+w;
+  else{lines.push(cur);cur=w;if(lines.length>=maxLines)break}}
+ if(cur&&lines.length<maxLines)lines.push(cur);
+ if(lines.length===maxLines&&words.join(" ").length>lines.join(" ").length)lines[maxLines-1]=lines[maxLines-1].slice(0,maxChars-1)+"…";
+ return lines.length?lines:[""];
+}
+function boxStrokeV28(x,y,w,h,c,fillC){
+ const r=Math.min(26,h/2),pts=[];
+ const corners=[[x+r,y],[x+w-r,y],[x+w,y+r],[x+w,y+h-r],[x+w-r,y+h],[x+r,y+h],[x,y+h-r],[x,y+r],[x+r,y]];
+ const out=[];
+ if(fillC)out.push({t:"marker",c:fillC,w:Math.max(10,h-18),pts:[[x+16,y+h/2],[x+w-16,y+h/2]]});
+ out.push({t:"pen",c:c,w:5,pts:corners});
+ return out;
+}
+function ellipseStrokeV28(cx,cy,rx,ry,c,fillC){
+ const pts=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;pts.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry])}
+ const out=[];
+ if(fillC)out.push({t:"marker",c:fillC,w:Math.max(10,ry*2-20),pts:[[cx-rx+22,cy],[cx+rx-22,cy]]});
+ out.push({t:"pen",c:c,w:6,pts:pts});
+ return out;
+}
+function textLinesV28(lines,cx,cy,size,c){
+ const lh=size*1.25,y0=cy-(lines.length-1)*lh/2;
+ return lines.map((ln,i)=>({t:"text",c:c,size:size,pts:[[cx-Math.min(cx-24,ln.length*size*0.30),y0+i*lh+size*0.35]],text:ln}));
+}
+const V28_COLORS=[["#2563eb","#bfdbfe"],["#dc2626","#fecaca"],["#059669","#a7f3d0"],["#d97706","#fde68a"],["#7c3aed","#ddd6fe"],["#db2777","#fbcfe8"],["#0891b2","#a5f3fc"],["#65a30d","#d9f99d"]];
+function mindStrokes(center,branches){
+ branches=(branches||[]).map(b=>String(b||"").trim()).filter(Boolean).slice(0,8);
+ const out=[],cx=W/2,cy=150+Math.max(1,Math.ceil(branches.length/2))*118;
+ out.push(...ellipseStrokeV28(cx,cy,152,92,"#ea580c","#fed7aa"));
+ out.push(...textLinesV28(wrapLinesV28(center,12,2),cx,cy,44,"#7c2d12"));
+ const perSide=Math.max(1,Math.ceil(branches.length/2));
+ branches.forEach((b,i)=>{
+  const side=i%2===0?-1:1,row=Math.floor(i/2);
+  const bw=318,bh=104,bx=side<0?45:W-45-bw;
+  const by=cy-(perSide-1)*118/1+row*236- (perSide>1?0:52) -52 + (perSide-1)*0;
+  const yy=Math.max(60,cy+(row-(perSide-1)/2)*236-bh/2);
+  const col=V28_COLORS[i%V28_COLORS.length];
+  const sx=cx+side*148,sy=cy,ex=side<0?bx+bw:bx,ey=yy+bh/2;
+  const midx=(sx+ex)/2;
+  out.push({t:"pen",c:col[0],w:6,pts:[[sx,sy],[ex,ey]]});
+  out.push(...boxStrokeV28(bx,yy,bw,bh,col[0],col[1]));
+  out.push(...textLinesV28(wrapLinesV28(b,17,2),bx+bw/2,yy+bh/2,34,"#1e293b"));
+ });
+ return out;
+}
+function mindMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o mapa mental.");return}
+ modal(`<h3>🧠 Mapa mental</h3>
+ <p>Tema no centro e ramos coloridos dos lados — perfeito para resumir um capítulo inteiro numa página. Depois escreva os detalhes por cima com a caneta.</p>
+ <p style="margin:12px 0 6px;font-weight:800">Tema central</p>
+ <input type="text" id="mmCenter" autocomplete="off" placeholder="Ex.: Sinais vitais" aria-label="Tema central">
+ <p style="margin:12px 0 6px;font-weight:800">Ramos (um por linha, até 8)</p>
+ <textarea id="mmBranches" rows="6" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:17px" placeholder="Ex.:&#10;Temperatura&#10;Pulso&#10;Respiração&#10;Pressão arterial&#10;Dor"></textarea>
+ <button class="btn" id="mmDraw" style="width:100%;margin-top:14px">🧠 Colar mapa mental na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ $("#mmDraw").onclick=()=>{if(!cur)return;
+  const center=$("#mmCenter").value.trim();
+  const branches=$("#mmBranches").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  if(!center){toast("⚠️ Escreva o tema central.");return}
+  if(branches.length<2){toast("⚠️ Escreva pelo menos 2 ramos, um por linha.");return}
+  const strokes=mindStrokes(center,branches);
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("🧠 Mapa mental colado ✓ Complete os ramos com a caneta.")};
+}
+function timelineStrokes(title,events){
+ events=(events||[]).slice(0,10);
+ const out=[{t:"text",c:color,size:48,pts:[[70,130]],text:"🕰️ "+String(title||"Linha do tempo").slice(0,34)}];
+ const xLine=330,y0=240,gap=events.length>7?118:138;
+ out.push({t:"pen",c:"#64748b",w:6,pts:[[xLine,y0-40],[xLine,y0+(events.length-1)*gap+40]]});
+ events.forEach((ev,i)=>{
+  const y=y0+i*gap,col=V28_COLORS[i%V28_COLORS.length];
+  out.push(...ellipseStrokeV28(xLine,y,26,26,col[0],col[1]));
+  const when=wrapLinesV28(ev.when,11,2);
+  when.forEach((ln,k)=>out.push({t:"text",c:col[0],size:36,pts:[[Math.max(30,xLine-70-ln.length*21),y+(k-(when.length-1)/2)*44+13]],text:ln}));
+  const what=wrapLinesV28(ev.what,34,2);
+  what.forEach((ln,k)=>out.push({t:"text",c:"#1e293b",size:38,pts:[[xLine+60,y+(k-(what.length-1)/2)*46+14]],text:ln}));
+ });
+ return out;
+}
+function timelineMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar a linha do tempo.");return}
+ modal(`<h3>🕰️ Linha do tempo</h3>
+ <p>Datas e acontecimentos em ordem. Escreva um por linha no formato <b>data - acontecimento</b> (até 10).</p>
+ <p style="margin:12px 0 6px;font-weight:800">Título</p>
+ <input type="text" id="tlTitle" autocomplete="off" placeholder="Ex.: História do SUS" aria-label="Título da linha do tempo">
+ <p style="margin:12px 0 6px;font-weight:800">Acontecimentos</p>
+ <textarea id="tlEvents" rows="7" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:17px" placeholder="Ex.:&#10;1988 - Constituição cria o SUS&#10;1990 - Lei Orgânica da Saúde&#10;1994 - Programa Saúde da Família"></textarea>
+ <button class="btn" id="tlDraw" style="width:100%;margin-top:14px">🕰️ Colar linha do tempo na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ $("#tlDraw").onclick=()=>{if(!cur)return;
+  const events=$("#tlEvents").value.split("\n").map(x=>x.trim()).filter(Boolean).map(line=>{
+   const m=line.split(/\s+-\s+|\s*:\s+/);
+   return m.length>1?{when:m[0].trim(),what:m.slice(1).join(" - ").trim()}:{when:"•",what:line};
+  }).filter(ev=>ev.what);
+  if(events.length<2){toast("⚠️ Escreva pelo menos 2 acontecimentos, um por linha.");return}
+  const strokes=timelineStrokes($("#tlTitle").value.trim()||"Linha do tempo",events);
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("🕰️ Linha do tempo colada ✓")};
+}
+function cycleStrokes(title,steps){
+ steps=(steps||[]).map(x=>String(x||"").trim()).filter(Boolean).slice(0,8);
+ const out=[],cx=W/2,cy=740,R=400,n=steps.length;
+ out.push(...ellipseStrokeV28(cx,cy,190,84,"#ea580c","#fed7aa"));
+ out.push(...textLinesV28(wrapLinesV28(title,15,2),cx,cy,42,"#7c2d12"));
+ steps.forEach((st,i)=>{
+  const a=-Math.PI/2+i/n*Math.PI*2;
+  const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+  const col=V28_COLORS[i%V28_COLORS.length];
+  const a2=-Math.PI/2+(i+1)/n*Math.PI*2;
+  const arc=[];const span=(a2-a);
+  for(let k=0;k<=14;k++){const aa=a+span*(0.16+0.68*k/14);arc.push([cx+Math.cos(aa)*R,cy+Math.sin(aa)*R])}
+  out.push({t:"pen",c:"#94a3b8",w:6,pts:arc});
+  const tip=arc[arc.length-1],prev=arc[arc.length-3];
+  const ang=Math.atan2(tip[1]-prev[1],tip[0]-prev[0]);
+  out.push({t:"pen",c:"#64748b",w:7,pts:[[tip[0]-Math.cos(ang-0.45)*42,tip[1]-Math.sin(ang-0.45)*42],tip,[tip[0]-Math.cos(ang+0.45)*42,tip[1]-Math.sin(ang+0.45)*42]]});
+  out.push(...ellipseStrokeV28(x,y,118,70,col[0],col[1]));
+  out.push({t:"text",c:col[0],size:34,pts:[[x-10,y-42]],text:String(i+1)});
+  const _ln=wrapLinesV28(st,14,2);out.push(...textLinesV28(_ln,x,y+16,Math.max(..._ln.map(l=>l.length))>11?26:31,"#1e293b"));
+ });
+ return out;
+}
+function cycleMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o ciclo.");return}
+ modal(`<h3>🔄 Diagrama de ciclo</h3>
+ <p>Etapas em círculo com setas, para processo que se repete (ex.: ciclo da assistência, cadeia de infecção). Escreva uma etapa por linha (3 a 8), na ordem.</p>
+ <p style="margin:12px 0 6px;font-weight:800">Nome do ciclo (centro)</p>
+ <input type="text" id="cyTitle" autocomplete="off" placeholder="Ex.: Processo de enfermagem" aria-label="Nome do ciclo">
+ <p style="margin:12px 0 6px;font-weight:800">Etapas</p>
+ <textarea id="cySteps" rows="6" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:17px" placeholder="Ex.:&#10;Coleta de dados&#10;Diagnóstico&#10;Planejamento&#10;Implementação&#10;Avaliação"></textarea>
+ <button class="btn" id="cyDraw" style="width:100%;margin-top:14px">🔄 Colar ciclo na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ $("#cyDraw").onclick=()=>{if(!cur)return;
+  const steps=$("#cySteps").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  if(steps.length<3){toast("⚠️ Escreva pelo menos 3 etapas, uma por linha.");return}
+  const strokes=cycleStrokes($("#cyTitle").value.trim()||"Ciclo",steps);
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("🔄 Ciclo colado ✓ Siga as setas e complete com a caneta.")};
+}
+
 /* ---------------- Busca nas anotações ---------------- */
 const normTxt=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function pageSearchText(p){
@@ -2644,7 +2797,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>1️⃣8️⃣ <b>Novidades v25:</b> <b>☰ Mais → 📌 Nota adesiva</b> cola lembrete, lista ou tarefas na página (mova com <b>⬚ Selecionar</b> e ache o texto na busca); <b>☰ Mais → 🔒 Travar página</b> impede rabiscar/apagar sem querer; e <b>segurar uma pasta</b> agora deixa escolher a <b>🎨 cor da pasta</b> para achar rápido.</p>
  <p>1️⃣9️⃣ <b>Novidades v26:</b> <b>✒️ Caligrafia</b> na barra de ferramentas escreve com traço grosso e fino igual pena de verdade (título bonito!); <b>☰ Mais → 📈 Gráfico de função</b> desenha f(x) na página (ex.: x^2 - 2x + 1); e <b>☰ Mais → 🧹 Limpar por tipo</b> apaga só marca-texto, só caneta, só textos/notas ou só fitas.</p>
  <p>2️⃣0️⃣ <b>Novidades v27:</b> <b>☰ Mais → 🔢 Resolver equação</b> resolve 1º e 2º grau com passo a passo na página (ex.: x^2 - 5x + 6 = 0); <b>☰ Mais → 📋 Tabela na página</b> cola grade com títulos para comparar e resumir; e <b>☰ Mais → 📅 Planner da semana</b> monta segunda a domingo com datas e quadradinhos de tarefa.</p>
- <p>2️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣1️⃣ <b>Novidades v28:</b> <b>☰ Mais → 🧠 Mapa mental</b> coloca o tema no centro com ramos coloridos; <b>☰ Mais → 🕰️ Linha do tempo</b> organiza datas e acontecimentos em ordem; e <b>☰ Mais → 🔄 Diagrama de ciclo</b> monta as etapas em círculo com setas. Depois é só escrever por cima e mover com <b>⬚ Selecionar</b>.</p>
+ <p>2️⃣2️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -2714,7 +2868,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=27;
+const APP_VERSION=28;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
