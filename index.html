@@ -2708,7 +2708,9 @@ function flowStrokes(title,steps){
   const col=V28_COLORS[i%V28_COLORS.length];
   const h=Math.round((st.decision?168:118)*f),cy=y+h/2;
   if(st.decision){
-   const dw=560,pts=[[cx,y],[cx+dw/2,cy],[cx,y+h],[cx-dw/2,cy],[cx,y]];
+   const dw=560,corners=[[cx,y],[cx+dw/2,cy],[cx,y+h],[cx-dw/2,cy],[cx,y]],pts=[];
+   for(let e=0;e<4;e++)for(let k=0;k<8;k++)pts.push([corners[e][0]+(corners[e+1][0]-corners[e][0])*k/8,corners[e][1]+(corners[e+1][1]-corners[e][1])*k/8]);
+   pts.push([cx,y]);
    out.push({t:"marker",c:"#fde68a",w:46,pts:[[cx-140,cy],[cx+140,cy]]});
    out.push({t:"pen",c:"#d97706",w:6,pts:pts});
    out.push(...textLinesV28(wrapLinesV28(st.text,20,2),cx,cy,36,"#7c2d12"));
