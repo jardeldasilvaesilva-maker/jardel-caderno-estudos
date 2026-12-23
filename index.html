@@ -2708,15 +2708,15 @@ function flowStrokes(title,steps){
   const col=V28_COLORS[i%V28_COLORS.length];
   const h=Math.round((st.decision?168:118)*f),cy=y+h/2;
   if(st.decision){
-   const dw=640,pts=[[cx,y],[cx+dw/2,cy],[cx,y+h],[cx-dw/2,cy],[cx,y]];
-   out.push({t:"marker",c:"#fde68a",w:64,pts:[[cx-190,cy],[cx+190,cy]]});
+   const dw=560,pts=[[cx,y],[cx+dw/2,cy],[cx,y+h],[cx-dw/2,cy],[cx,y]];
+   out.push({t:"marker",c:"#fde68a",w:46,pts:[[cx-140,cy],[cx+140,cy]]});
    out.push({t:"pen",c:"#d97706",w:6,pts:pts});
    out.push(...textLinesV28(wrapLinesV28(st.text,20,2),cx,cy,36,"#7c2d12"));
    /* caminho do Não: seta para a caixinha lateral */
-   const nx=760,nw=290,ny=cy-52;
+   const nx=770,nw=260,ny=cy-52;
    out.push({t:"pen",c:"#dc2626",w:6,pts:[[cx+dw/2,cy],[nx,cy]]});
    out.push({t:"pen",c:"#dc2626",w:6,pts:[[nx-34,cy-20],[nx,cy],[nx-34,cy+20]]});
-   out.push({t:"text",c:"#dc2626",size:34,pts:[[cx+dw/2+18,cy-18]],text:"Não"});
+   out.push({t:"text",c:"#dc2626",size:32,pts:[[cx+dw/2+8,cy-20]],text:"Não"});
    out.push(...boxStrokeV28(nx,ny,nw,104,"#dc2626","#fecaca"));
    out.push(...textLinesV28(["Se não:","completar…"],nx+nw/2,ny+52,32,"#7f1d1d"));
   }else{
@@ -2792,7 +2792,7 @@ function quizMenu(){
    return;
   }
   const item=questions[idx];answered=false;
-  modal(`<h3>❓ Quiz rápido <small style="font-weight:600">· ${idx+1} de ${questions.length} · placar ${score}</small></h3>
+  modal(`<h3>❓ Quiz rápido <small id="qzHead" style="font-weight:600">· ${idx+1} de ${questions.length} · placar ${score}</small></h3>
   <p style="font-size:19px"><b>${esc(item.q)}</b></p>
   ${item.options.map((op,i)=>`<button class="menuitem" data-quiz="${i}">${"ABCD"[i]}) ${esc(op)}</button>`).join("")}
   <p id="qzFeed" style="min-height:26px;font-weight:800"></p>
@@ -2809,6 +2809,7 @@ function quizMenu(){
     x.disabled=true;
    });
    $("#qzFeed").textContent=ok?"✅ Certa!":"❌ Era: "+item.correct;
+   const qh=$("#qzHead");if(qh)qh.textContent="· "+(idx+1)+" de "+questions.length+" · placar "+score;
    const nx=$("#qzNext");nx.style.display="block";nx.onclick=()=>{idx++;render()};
   });
  };
