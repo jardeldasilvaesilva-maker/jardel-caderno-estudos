@@ -3025,7 +3025,11 @@ function codeStrokes(title,code){
   const yy=y+headH+40+i*lh;
   out.push({t:"text",c:"#64748b",size:26,weight:600,mono:true,raw:true,pts:[[x+34,yy]],text:String(i+1).padStart(2,"0")});
   const comment=/^\s*(\/\/|#|--|\/\*|\*)/.test(ln);
-  out.push({t:"text",c:comment?"#94a3b8":"#e2e8f0",size:29,weight:600,mono:true,raw:true,pts:[[x+108,yy]],text:ln||" "});
+  const cm=comment?null:ln.match(/^(.*?)(\s+\/\/.*|\s+#.*)$/);
+  if(cm&&cm[1].trim()){
+   out.push({t:"text",c:"#e2e8f0",size:29,weight:600,mono:true,raw:true,pts:[[x+108,yy]],text:cm[1]});
+   out.push({t:"text",c:"#94a3b8",size:29,weight:600,mono:true,raw:true,pts:[[x+108+cm[1].length*17.4,yy]],text:cm[2]});
+  }else out.push({t:"text",c:comment?"#94a3b8":"#e2e8f0",size:29,weight:600,mono:true,raw:true,pts:[[x+108,yy]],text:ln||" "});
  });
  if(lines.length>16)out.push({t:"text",c:"#94a3b8",size:28,weight:600,pts:[[x+108,y+h-12]],text:"… +"+(lines.length-16)+" linha(s) — cole o resto em outro bloco"});
  return out;
