@@ -1,4 +1,4 @@
-const CACHE = "jardel-caderno-v29";
+const CACHE = "jardel-caderno-v30";
 const FILES = ["./", "index.html", "assets/manifest.webmanifest", "assets/icon.svg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

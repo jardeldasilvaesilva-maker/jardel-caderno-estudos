@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 23/12/2026 — Jardel Notes v29 — 🔀 fluxograma de decisão, ❓ quiz dos flashcards e 🎨 cores salvas</div>
+    <div class="ver">Atualizado em 24/12/2026 — Jardel Notes v30 — 📥 importar Markdown, 💻 bloco de código e 📕 PDF leve/normal/alta</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -981,7 +981,12 @@ function calliFactor(dx,dy){const len=Math.hypot(dx,dy);if(!len)return 1;
  return 0.30+1.55*Math.abs(Math.sin(ang+Math.PI/4))}
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
- if(s.t==="text"){x.fillStyle=s.c;const fs=s.size||44;x.font="800 "+fs+"px system-ui,Arial";const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
+ if(s.t==="rect"){const x0=s.pts[0][0],y0=s.pts[0][1],sw=s.sw||400,sh=s.sh||200,r=Math.min(24,sh/2,sw/2);
+  x.fillStyle=s.c||"#0f172a";x.beginPath();x.moveTo(x0+r,y0);x.lineTo(x0+sw-r,y0);x.quadraticCurveTo(x0+sw,y0,x0+sw,y0+r);x.lineTo(x0+sw,y0+sh-r);x.quadraticCurveTo(x0+sw,y0+sh,x0+sw-r,y0+sh);x.lineTo(x0+r,y0+sh);x.quadraticCurveTo(x0,y0+sh,x0,y0+sh-r);x.lineTo(x0,y0+r);x.quadraticCurveTo(x0,y0,x0+r,y0);x.closePath();x.fill();
+  if(s.bc){x.strokeStyle=s.bc;x.lineWidth=4;x.stroke()}x.restore();return}
+ if(s.t==="text"){x.fillStyle=s.c;const fs=s.size||44;x.font=(s.weight||800)+" "+fs+"px "+(s.mono?"ui-monospace,Menlo,Consolas,monospace":"system-ui,Arial");
+  if(s.raw){x.fillText(String(s.text||""),s.pts[0][0],s.pts[0][1]);x.restore();return}
+  const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
   const flush=()=>{if(line)x.fillText(line,s.pts[0][0],yy);yy+=fs*1.25;line=""};
   for(const word of words){let w=word;while(x.measureText(w).width>maxW&&w.length>1){let cut=w.length-1;while(cut>1&&x.measureText(w.slice(0,cut)).width>maxW)cut--;if(line)flush();x.fillText(w.slice(0,cut),s.pts[0][0],yy);yy+=fs*1.25;w=w.slice(cut)}
    const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){flush();line=w}else line=test}
@@ -1027,7 +1032,7 @@ function drawStroke(x,s){
  x.stroke();x.restore();
 }
 function strokeBBox(s){
- if(s.t==="sticky")return{x1:s.pts[0][0],y1:s.pts[0][1],x2:s.pts[0][0]+(s.sw||430),y2:s.pts[0][1]+(s.sh||320)};
+ if(s.t==="sticky"||s.t==="rect")return{x1:s.pts[0][0],y1:s.pts[0][1],x2:s.pts[0][0]+(s.sw||430),y2:s.pts[0][1]+(s.sh||320)};
  if(s.t==="text"){const fs=s.size||44;const maxW=Math.max(160,W-s.pts[0][0]-24);const est=Math.min(maxW,Math.max(60,(s.text||"").length*fs*0.55));const lines=Math.max(1,Math.ceil(((s.text||"").length*fs*0.55)/maxW));return{x1:s.pts[0][0],y1:s.pts[0][1]-fs,x2:Math.min(W-8,s.pts[0][0]+est),y2:s.pts[0][1]+(lines-1)*fs*1.25+10}}
  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pad=Math.max(14,(s.w||5)*2);
  for(const pt of s.pts){x1=Math.min(x1,pt[0]);y1=Math.min(y1,pt[1]);x2=Math.max(x2,pt[0]);y2=Math.max(y2,pt[1])}
@@ -1104,7 +1109,7 @@ function resizeSelectionBy(f){
 }
 function recolorSelection(){
  if(!selection){toast("Primeiro selecione um rabisco.");return}
- pushUndo();for(const st of selection.strokes)if(st.t!=="eraser"&&st.t!=="sticky")st.c=color;
+ pushUndo();for(const st of selection.strokes)if(st.t!=="eraser"&&st.t!=="sticky"&&st.t!=="rect")st.c=color;
  redrawInk(selection.sheet);scheduleSave();toast("Cor da seleção trocada ✓");
 }
 function hitHandle(pt,r){
@@ -1734,7 +1739,7 @@ function moreMenu(){
  modal(`<h3>Mais opções</h3>
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
- <button class="menuitem" id="mPdf">📕 Baixar PDF</button>
+ <button class="menuitem" id="mPdf">📕 Baixar PDF<small>leve para enviar no WhatsApp, normal ou alta qualidade para imprimir</small></button>
  <button class="menuitem" id="mFav">${cur&&cur.fav?"⭐ Desfavoritar esta página":"⭐ Favoritar esta página"}<small>${cur&&cur.fav?"tira a estrela; ela sai das Favoritas":"marca com estrela para achar rápido na tela inicial"}</small></button>
  <button class="menuitem" id="mTags">🏷️ Etiquetas desta página<small>${cur&&pageTags(cur).length?pageTags(cur).map(t=>"#"+esc(t)).join(" "):"ex.: prova, revisão, dúvida — para achar rápido"}</small></button>
  <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
@@ -1748,6 +1753,8 @@ function moreMenu(){
  <button class="menuitem" id="mTimeline">🕰️ Linha do tempo<small>datas e acontecimentos em ordem, um embaixo do outro</small></button>
  <button class="menuitem" id="mCycle">🔄 Diagrama de ciclo<small>etapas em círculo com setas — processo que se repete</small></button>
  <button class="menuitem" id="mFlow">🔀 Fluxograma de decisão<small>passo a passo com pergunta Sim/Não — protocolo e conduta</small></button>
+ <button class="menuitem" id="mMd">📥 Importar Markdown<small>cole texto com # título, - lista e - [ ] tarefa, ou abra um arquivo .md — vira página bonita</small></button>
+ <button class="menuitem" id="mCode">💻 Bloco de código<small>código numerado em caixinha escura, igual nos apps de anotação</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1762,7 +1769,7 @@ function moreMenu(){
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
  $("#mShare").onclick=()=>{closeModal();sharePage()};
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
- $("#mPdf").onclick=()=>{closeModal();downloadPdf()};
+ $("#mPdf").onclick=()=>pdfMenu();
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
  $("#mFav").onclick=async()=>{cur.fav=!cur.fav;closeModal();await saveNow();toast(cur.fav?"⭐ Página favoritada — fica em ⭐ Favoritas na tela inicial":"Estrela tirada desta página")};
  $("#mTags").onclick=async()=>{closeModal();const v=await askText("🏷️ Etiquetas da página","Escreva separadas por vírgula (ex.: prova, revisão). Para tirar todas, escreva: nenhuma",pageTags(cur).join(", "),"Salvar etiquetas");if(v===null)return;cur.tags=(v.trim().toLowerCase()==="nenhuma")?[]:parseTags(v);await saveNow();toast(cur.tags.length?"🏷️ Etiquetas: "+cur.tags.map(t=>"#"+t).join(" ")+" — filtre na tela inicial":"Etiquetas tiradas desta página")};
@@ -1777,6 +1784,8 @@ function moreMenu(){
  $("#mTimeline").onclick=()=>timelineMenu();
  $("#mCycle").onclick=()=>cycleMenu();
  $("#mFlow").onclick=()=>flowMenu();
+ $("#mMd").onclick=()=>mdMenu();
+ $("#mCode").onclick=()=>codeMenu();
  $("#mGraph").onclick=()=>graphMenu();
  $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
@@ -1829,9 +1838,20 @@ async function sharePage(){
 }
 $("#btnShareTop").onclick=sharePage;
 async function downloadPng(){const c=await compositeCanvas(W);c.toBlob(b=>{downloadBlob(b,fileName("png"));toast("Imagem baixada ✓")},"image/png")}
-async function downloadPdf(){
- const c=await compositeCanvas(W);
- const jpeg=c.toDataURL("image/jpeg",0.88).split(",")[1];
+function pdfMenu(){
+ modal(`<h3>📕 Baixar PDF</h3><p>Escolha o tamanho do arquivo. O conteúdo é o mesmo — muda só o peso e a nitidez.</p>
+ <button class="menuitem" id="pdfLight">🪶 Leve<small>arquivo menor, ideal para enviar no WhatsApp/e-mail</small></button>
+ <button class="menuitem" id="pdfNormal">📕 Normal<small>equilíbrio entre peso e nitidez (o de sempre)</small></button>
+ <button class="menuitem" id="pdfHigh">🔎 Alta qualidade<small>mais nítido para imprimir, arquivo maior</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ $("#pdfLight").onclick=()=>{closeModal();downloadPdf("leve")};
+ $("#pdfNormal").onclick=()=>{closeModal();downloadPdf("normal")};
+ $("#pdfHigh").onclick=()=>{closeModal();downloadPdf("alta")};
+}
+async function downloadPdf(size){
+ const conf={leve:[550,0.62,"-leve"],normal:[W,0.88,""],alta:[1650,0.92,"-alta"]}[size]||[W,0.88,""];
+ const c=await compositeCanvas(conf[0]);
+ const jpeg=c.toDataURL("image/jpeg",conf[1]).split(",")[1];
  const bin=atob(jpeg);const imgBytes=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)imgBytes[i]=bin.charCodeAt(i);
  const pw=595,ph=Math.round(pw*c.height/c.width);
@@ -1852,8 +1872,8 @@ async function downloadPdf(){
  for(let i=1;i<=5;i++)tail+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
  tail+=`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
  push(enc(tail));
- downloadBlob(new Blob(parts,{type:"application/pdf"}),fileName("pdf"));
- toast("PDF baixado ✓");
+ downloadBlob(new Blob(parts,{type:"application/pdf"}),fileName("pdf").replace(/\.pdf$/,conf[2]+".pdf"));
+ toast("PDF baixado ✓"+(conf[2]?" ("+conf[2].slice(1)+")":""));
 }
 
 
@@ -2311,7 +2331,7 @@ function graphMenu(){
 const CLEAR_KINDS=[
  ["marker","🖍️ Só marca-texto","some o destaque, a caneta fica",st=>st.t==="marker"],
  ["ink","✏️ Só caneta e caligrafia","some o rabisco de caneta, o resto fica",st=>st.t==="pen"||st.t==="calli"],
- ["text","🔤 Só textos e notas adesivas","some texto digitado e nota colada",st=>st.t==="text"||st.t==="sticky"],
+ ["text","🔤 Só textos e notas adesivas","some texto digitado e nota colada",st=>st.t==="text"||st.t==="sticky"||st.t==="rect"],
  ["tape","🩹 Só fitas revelar","some as fitas que cobrem a resposta",st=>st.t==="tape"],
 ];
 function clearTypeMenu(){
@@ -2882,6 +2902,152 @@ function backupMenu(){
  $("#bkImport").onclick=()=>{closeModal();$("#fileBackup").click()};
 }
 
+
+/* ---------------- v30: importar Markdown, bloco de código e PDF em tamanhos ---------------- */
+function mdInline(t){
+ return String(t||"")
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g,"$1")
+  .replace(/\[([^\]]+)\]\([^)]*\)/g,"$1")
+  .replace(/(\*\*|__)(.+?)\1/g,"$2")
+  .replace(/~~(.+?)~~/g,"$1")
+  .replace(/`([^`]+)`/g,"$1")
+  .replace(/(^|\s)\*([^*\n]+)\*/g,"$1$2")
+  .replace(/<[^>]+>/g,"")
+  .trim();
+}
+function parseMarkdown(text){
+ const items=[];let inCode=false;
+ for(const rawLine of String(text||"").replace(/\r\n?/g,"\n").split("\n")){
+  const line=rawLine.replace(/\t/g,"  ");
+  if(/^\s*```/.test(line)){inCode=!inCode;continue}
+  if(inCode){if(line.trim())items.push({kind:"code",text:line.replace(/\s+$/,"").slice(0,60)});continue}
+  const t=line.trim();if(!t)continue;
+  if(/^([-*_])(\s*\1){2,}$/.test(t)){items.push({kind:"hr",text:""});continue}
+  let m;
+  if(m=t.match(/^(#{1,6})\s+(.*)$/)){items.push({kind:"h",level:Math.min(3,m[1].length),text:mdInline(m[2])});continue}
+  if(m=t.match(/^[-*+]\s+\[( |x|X)\]\s+(.*)$/)){items.push({kind:"task",done:m[1].toLowerCase()==="x",text:mdInline(m[2])});continue}
+  if(m=line.match(/^(\s*)[-*+]\s+(.*)$/)){items.push({kind:"bullet",level:Math.min(2,Math.floor(m[1].length/2)),text:mdInline(m[2])});continue}
+  if(m=t.match(/^(\d{1,3})[.)]\s+(.*)$/)){items.push({kind:"number",num:m[1],text:mdInline(m[2])});continue}
+  if(m=t.match(/^>\s?(.*)$/)){items.push({kind:"quote",text:mdInline(m[1])});continue}
+  if(t.startsWith("|")&&t.endsWith("|")){
+   const cells=t.slice(1,-1).split("|").map(c=>mdInline(c));
+   if(cells.every(c=>/^:?-{2,}:?$/.test(c)))continue;
+   items.push({kind:"bullet",level:0,text:cells.filter(Boolean).join(" · ")});continue}
+  items.push({kind:"p",text:mdInline(t)});
+ }
+ return items.filter(it=>it.kind==="hr"||it.text);
+}
+function mdRows(items){
+ const rows=[];
+ for(const it of items){
+  if(it.kind==="hr"){rows.push({kind:"hr",size:20,h:40});continue}
+  if(it.kind==="code"){rows.push({kind:"code",text:it.text,size:29,h:42,x:100});continue}
+  const size=it.kind==="h"?(it.level===1?54:it.level===2?46:40):36;
+  const indent=(it.level||0)*44;
+  const prefix=it.kind==="bullet"?"• ":it.kind==="task"?(it.done?"☑ ":"☐ "):it.kind==="number"?it.num+". ":it.kind==="quote"?"“ ":"";
+  const maxChars=Math.max(14,Math.floor((940-indent)/(size*0.52))-prefix.length);
+  const lines=wrapLinesV28(it.text,maxChars,6);
+  lines.forEach((ln,i)=>rows.push({kind:it.kind,level:it.level||0,size:size,
+   text:(i===0?prefix:" ".repeat(prefix.length))+ln,
+   h:size*1.34+(i===0&&it.kind==="h"?16:0),x:70+indent}));
+ }
+ return rows;
+}
+function markdownStrokes(text){
+ let rows=mdRows(parseMarkdown(text));
+ if(!rows.length)return[];
+ const avail=1240;let total=rows.reduce((a,r)=>a+r.h,0);
+ let scale=Math.min(1,avail/Math.max(1,total));
+ if(scale<0.62){
+  scale=0.62;const kept=[];let used=0;
+  for(const r of rows){if(used+r.h*scale>avail-56)break;kept.push(r);used+=r.h*scale}
+  rows=kept;rows.push({kind:"p",size:32,h:52,x:70,text:"… continua: cole o resto em outra página"});
+  total=rows.reduce((a,r)=>a+r.h,0);
+ }
+ const out=[];let y=96;
+ /* fundo escuro atrás de blocos de código seguidos */
+ let run=null;
+ const flushRun=()=>{if(run)out.push({t:"rect",c:"#0f172a",bc:"#334155",sw:980,sh:run.h+26,pts:[[60,run.y-14]]});run=null};
+ const placed=[];
+ for(const r of rows){
+  const h=r.h*scale;
+  if(r.kind==="code"){if(!run)run={y:y,h:0};run.h+=h}
+  else flushRun();
+  placed.push({...r,y:y,h:h});y+=h;
+ }
+ flushRun();
+ for(const r of placed){
+  const size=Math.max(18,Math.round(r.size*scale));
+  if(r.kind==="hr"){out.push({t:"pen",c:"#94a3b8",w:5,pts:[[70,r.y+r.h/2],[1030,r.y+r.h/2]]});continue}
+  if(r.kind==="code"){out.push({t:"text",c:"#a5f3fc",size:size,weight:600,mono:true,raw:true,pts:[[r.x,r.y+size]],text:r.text});continue}
+  const c=r.kind==="h"?(r.level===1?"#0a4f47":r.level===2?"#0b6e5d":"#2563eb"):r.kind==="quote"?"#475569":"#1e293b";
+  if(r.kind==="quote")out.push({t:"pen",c:"#f97316",w:8,pts:[[76,r.y+6],[76,r.y+r.h-8]]});
+  out.push({t:"text",c:c,size:size,weight:r.kind==="h"?900:700,pts:[[r.kind==="quote"?104:r.x,r.y+size+4]],text:r.text});
+  if(r.kind==="h"&&r.level<=2)out.push({t:"pen",c:"#f97316",w:5,pts:[[70,r.y+r.h-4],[70+Math.min(560,r.text.length*size*0.55),r.y+r.h-4]]});
+ }
+ return out;
+}
+function mdMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para importar Markdown.");return}
+ modal(`<h3>📥 Importar Markdown</h3>
+ <p>Cole um texto em <b>Markdown</b> (o formato que IA e muitos apps geram) ou abra um arquivo <b>.md</b>. Ele vira página bonita aqui: <b>#</b> título, <b>##</b> subtítulo, <b>-</b> lista, <b>- [ ]</b> tarefa, <b>&gt;</b> citação e bloco de código entre <b>\`\`\`</b>. O texto entra na busca.</p>
+ <textarea id="mdText" rows="9" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:16px" placeholder="# Sinais vitais&#10;## Valores normais&#10;- Temperatura: 36 a 37,5 °C&#10;- [ ] Revisar pulso e respiração&#10;> Dor é o 5º sinal vital"></textarea>
+ <button class="menuitem" id="mdFileBtn">📂 Abrir arquivo .md / .txt<small>o conteúdo entra na caixinha acima para você conferir antes</small></button>
+ <input type="file" id="mdFile" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden">
+ <button class="btn" id="mdDraw" style="width:100%;margin-top:10px">📥 Colar na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ const ta=$("#mdText");setTimeout(()=>ta.focus(),60);
+ $("#mdFileBtn").onclick=()=>$("#mdFile").click();
+ $("#mdFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{ta.value=String(r.result||"").slice(0,20000);toast("📂 Arquivo carregado ✓ Confira e toque em Colar na página.")};
+  r.onerror=()=>toast("Não consegui ler esse arquivo.");r.readAsText(f)};
+ $("#mdDraw").onclick=()=>{if(!cur)return;
+  const strokes=markdownStrokes(ta.value);
+  if(!strokes.length){toast("⚠️ Cole ou abra um texto em Markdown antes de colar.");ta.focus();return}
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("📥 Markdown colado ✓ Arraste para o lugar certo ou rabisque por cima.")};
+}
+function codeStrokes(title,code){
+ const lines=String(code||"").replace(/\r\n?/g,"\n").split("\n").map(l=>l.replace(/\t/g,"  ").replace(/\s+$/,""));
+ while(lines.length&&!lines[0].trim())lines.shift();
+ while(lines.length&&!lines[lines.length-1].trim())lines.pop();
+ const kept=lines.slice(0,16).map(l=>l.length>48?l.slice(0,47)+"…":l);
+ if(!kept.length)return[];
+ const x=60,y=90,w=980,headH=66,lh=44,h=headH+kept.length*lh+34;
+ const out=[{t:"rect",c:"#0f172a",bc:"#334155",sw:w,sh:h,pts:[[x,y]]},
+  {t:"rect",c:"#1e293b",sw:w,sh:headH,pts:[[x,y]]},
+  {t:"text",c:"#f87171",size:30,pts:[[x+30,y+44]],text:"●"},
+  {t:"text",c:"#fbbf24",size:30,pts:[[x+72,y+44]],text:"●"},
+  {t:"text",c:"#34d399",size:30,pts:[[x+114,y+44]],text:"●"},
+  {t:"text",c:"#e2e8f0",size:34,weight:800,pts:[[x+170,y+46]],text:String(title||"Código").slice(0,34)}];
+ kept.forEach((ln,i)=>{
+  const yy=y+headH+40+i*lh;
+  out.push({t:"text",c:"#64748b",size:26,weight:600,mono:true,raw:true,pts:[[x+34,yy]],text:String(i+1).padStart(2,"0")});
+  const comment=/^\s*(\/\/|#|--|\/\*|\*)/.test(ln);
+  out.push({t:"text",c:comment?"#94a3b8":"#e2e8f0",size:29,weight:600,mono:true,raw:true,pts:[[x+108,yy]],text:ln||" "});
+ });
+ if(lines.length>16)out.push({t:"text",c:"#94a3b8",size:28,weight:600,pts:[[x+108,y+h-12]],text:"… +"+(lines.length-16)+" linha(s) — cole o resto em outro bloco"});
+ return out;
+}
+function codeMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o bloco de código.");return}
+ modal(`<h3>💻 Bloco de código</h3>
+ <p>Cole o código (até 16 linhas por bloco): ele entra numerado numa caixinha escura, com comentários em cinza. Dá para mover com <b>⬚ Selecionar</b> e o texto entra na busca.</p>
+ <p style="margin:12px 0 6px;font-weight:800">Título / linguagem</p>
+ <input type="text" id="cdTitle" autocomplete="off" placeholder="Ex.: JavaScript — soma" aria-label="Título do bloco de código">
+ <p style="margin:12px 0 6px;font-weight:800">Código</p>
+ <textarea id="cdText" rows="8" style="width:100%;box-sizing:border-box;border-radius:14px;padding:12px;font-size:15px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="function soma(a, b) {&#10;  return a + b; // devolve a soma&#10;}"></textarea>
+ <button class="btn" id="cdDraw" style="width:100%;margin-top:14px">💻 Colar bloco de código na página</button>
+ <button class="btn soft" style="width:100%;margin-top:10px" onclick="closeModal()">Cancelar</button>`);
+ $("#cdDraw").onclick=()=>{if(!cur)return;
+  const strokes=codeStrokes($("#cdTitle").value.trim(),$("#cdText").value);
+  if(!strokes.length){toast("⚠️ Cole o código antes de colar o bloco.");return}
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("💻 Bloco de código colado ✓")};
+}
+
 /* ---------------- Ajuda guiada (Comece aqui) ---------------- */
 const GUIDE=[
  ["📸","1. Pegue a questão","Tire um print da questão no vídeo ou no app, ou abra um PDF/Word. Aqui você anota por cima sem estragar o original.",null],
@@ -2946,7 +3112,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣0️⃣ <b>Novidades v27:</b> <b>☰ Mais → 🔢 Resolver equação</b> resolve 1º e 2º grau com passo a passo na página (ex.: x^2 - 5x + 6 = 0); <b>☰ Mais → 📋 Tabela na página</b> cola grade com títulos para comparar e resumir; e <b>☰ Mais → 📅 Planner da semana</b> monta segunda a domingo com datas e quadradinhos de tarefa.</p>
  <p>2️⃣1️⃣ <b>Novidades v28:</b> <b>☰ Mais → 🧠 Mapa mental</b> coloca o tema no centro com ramos coloridos; <b>☰ Mais → 🕰️ Linha do tempo</b> organiza datas e acontecimentos em ordem; e <b>☰ Mais → 🔄 Diagrama de ciclo</b> monta as etapas em círculo com setas. Depois é só escrever por cima e mover com <b>⬚ Selecionar</b>.</p>
  <p>2️⃣2️⃣ <b>Novidades v29:</b> <b>☰ Mais → 🔀 Fluxograma de decisão</b> monta passo a passo com pergunta <b>Sim/Não</b> (linha começando com <b>?</b> vira losango de decisão, com caixinha do “não” do lado); nos <b>🃏 Flashcards</b>, o <b>❓ Quiz rápido</b> transforma seus cartões em múltipla escolha com placar; e a cor que você escolher no seletor <b>🎨 outra cor</b> fica salva em <b>Minhas cores</b> na barra, para reutilizar com um toque.</p>
- <p>2️⃣3️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣3️⃣ <b>Novidades v30:</b> <b>☰ Mais → 📥 Importar Markdown</b> transforma texto colado ou arquivo <b>.md</b> em página bonita (<b>#</b> título, <b>-</b> lista, <b>- [ ]</b> tarefa); <b>💻 Bloco de código</b> cola código numerado em caixinha escura; e <b>📕 Baixar PDF</b> agora tem <b>leve</b> (WhatsApp), <b>normal</b> e <b>alta qualidade</b> (imprimir).</p>
+ <p>2️⃣4️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3016,7 +3183,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=29;
+const APP_VERSION=30;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
