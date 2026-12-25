@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 25/12/2026 — Jardel Notes v32 — 📲 instalação com fotos, 🎨 preencher forma, 📊 Meu estudo e 🧲 guias de alinhamento</div>
+    <div class="ver">Atualizado em 25/12/2026 — Jardel Notes v33 — 📤 aparece no Compartilhar do Android: print/PDF direto pra rabiscar</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -3320,7 +3320,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=31;
+const APP_VERSION=33;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -3364,7 +3364,61 @@ if(_btnUpdate)_btnUpdate.onclick=()=>{toast("🔎 Verificando atualização…")
 setTimeout(()=>checkUpdate(false),1500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>checkUpdate(false),800)});
 
-loadAll().catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
+
+/* v33: Compartilhar do Android (PWA share_target + APK ACTION_SEND) -> mesmo importador */
+let _shareReady=false;const _shareQueue=[];
+async function createTextPage(text,title){
+ const lines=[];for(const para of String(text).split(/\n/)){let cur="";
+  for(const w of para.split(/\s+/)){if((cur+" "+w).length>52){lines.push(cur);cur=w}else cur=cur?cur+" "+w:w}
+  if(cur)lines.push(cur);lines.push("")}
+ let first=null;
+ for(let start=0;start<Math.max(lines.length,1);start+=34){
+  const c=document.createElement("canvas");c.width=1240;c.height=1754;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,1240,1754);x.fillStyle="#111";x.font="34px Arial";
+  lines.slice(start,start+34).forEach((ln,i)=>x.fillText(ln,80,110+i*46));
+  const pg=await createDocPage(c.toDataURL("image/jpeg",0.88),(title||"Texto compartilhado")+(lines.length>34?" — página "+(start/34+1):""));
+  if(!first)first=pg;
+ }
+ if(first){openPage(first.id);toast("Texto pronto: rabisque por cima")}
+}
+async function _processShared(item){
+ try{
+  if(item.file){await importDocument(item.file)}
+  else if(item.text){await createTextPage(item.text,item.title)}
+ }catch(e){toast("Não consegui abrir o que foi compartilhado. Tente de novo.")}
+}
+function _queueShared(item){if(_shareReady)_processShared(item);else _shareQueue.push(item)}
+window.__jardelSharedFile=function(name,mime,b64){
+ try{const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  _queueShared({file:new File([bytes],name||"compartilhado",{type:mime||""})});
+ }catch(e){toast("Não consegui abrir o arquivo compartilhado.")}
+};
+window.__jardelSharedText=function(text,title){if(text)_queueShared({text:String(text),title:title?String(title):""})};
+async function _checkPwaShare(){
+ const q=new URLSearchParams(location.search);
+ if(!q.has("compartilhado"))return;
+ history.replaceState(null,"",location.pathname);
+ if(q.get("compartilhado")==="erro"){toast("Não consegui receber o compartilhamento. Tente de novo.");return}
+ try{
+  const cache=await caches.open("jardel-notes-share-v1");
+  const metaRes=await cache.match(new URL("share-meta",location.href).href);
+  const meta=metaRes?await metaRes.json():{files:0,text:"",title:"",url:""};
+  let got=0;
+  for(let i=0;i<(meta.files||0);i++){
+   const r=await cache.match(new URL("share-file-"+i,location.href).href);if(!r)continue;
+   const blob=await r.blob();
+   const name=decodeURIComponent(r.headers.get("X-File-Name")||("compartilhado-"+i));
+   _queueShared({file:new File([blob],name,{type:blob.type})});got++;
+  }
+  for(const k of await cache.keys())await cache.delete(k);
+  const text=[meta.title,meta.text,meta.url].filter(Boolean).join("\n");
+  if(!got&&text)_queueShared({text,title:meta.title||"Texto compartilhado"});
+  if(!got&&!text)toast("Nada chegou no compartilhamento. Tente de novo.");
+ }catch(e){toast("Não consegui abrir o que foi compartilhado.")}
+}
+
+loadAll().then(async()=>{_shareReady=true;await _checkPwaShare();for(const it of _shareQueue.splice(0))await _processShared(it)}).catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
 
 </script>
 <script>/* Atualizacao APK um toque (Jardel Notes): so dentro do APK Android */
