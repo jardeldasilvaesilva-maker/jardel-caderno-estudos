@@ -8,6 +8,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.database.Cursor;
+import android.util.Base64;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
@@ -18,6 +25,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import java.io.File;
@@ -35,6 +43,87 @@ public class MainActivity extends Activity {
     private static final int FILE_REQ = 1001;
     private static final int OVERLAY_REQ = 1002;
     private static final int NOTIF_REQ = 1003;
+
+
+    private Intent pendingShareIntent;
+    private boolean pageLoaded = false;
+    private static final long SHARE_MAX_BYTES = 30L * 1024 * 1024;
+
+    private String sharedFileName(Uri uri, String mime) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (i >= 0) name = c.getString(i);
+            }
+        } catch (Exception ignored) {}
+        if (name == null || name.trim().isEmpty())
+            name = "compartilhado" + ("application/pdf".equals(mime) ? ".pdf" : ".jpg");
+        return name;
+    }
+
+    private void deliverSharedFile(Uri uri) {
+        new Thread(() -> {
+            try {
+                String mime = getContentResolver().getType(uri);
+                if (mime == null) mime = "";
+                if (!mime.startsWith("image/") && !"application/pdf".equals(mime)) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                        "Formato não aceito. Compartilhe print, foto ou PDF.", Toast.LENGTH_LONG).show());
+                    return;
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new IOException("sem leitura");
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        if (out.size() > SHARE_MAX_BYTES) throw new IOException("grande demais");
+                    }
+                }
+                String js = "window.__jardelSharedFile&&__jardelSharedFile("
+                    + JSONObject.quote(sharedFileName(uri, mime)) + ","
+                    + JSONObject.quote(mime) + ","
+                    + JSONObject.quote(Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                    "Não consegui abrir o arquivo compartilhado (máx. 30 MB).", Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
+        if (!pageLoaded) { pendingShareIntent = intent; return; }
+        ArrayList<Uri> uris = new ArrayList<>();
+        if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null) uris.addAll(list);
+        } else {
+            Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri != null) uris.add(uri);
+        }
+        if (!uris.isEmpty()) {
+            for (Uri uri : uris.subList(0, Math.min(uris.size(), 10))) deliverSharedFile(uri);
+            return;
+        }
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        if (text != null && !text.trim().isEmpty()) {
+            String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+            String js = "window.__jardelSharedText&&__jardelSharedText("
+                + JSONObject.quote(text) + "," + JSONObject.quote(subject == null ? "" : subject) + ")";
+            if (web != null) web.evaluateJavascript(js, null);
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+    }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -86,6 +175,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        ApkUpdater.resumePending(this,(pct,st)->runOnUiThread(()->{ if(web!=null) web.evaluateJavascript("window.__apkUpd&&__apkUpd("+pct+",'"+st+"')",null); }));
         refreshFloatButton();
         if (pendingFloatStart && Settings.canDrawOverlays(this)) {
             pendingFloatStart = false;
@@ -121,7 +211,15 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                if (pendingShareIntent != null) {
+                    Intent share = pendingShareIntent; pendingShareIntent = null;
+                    handleShareIntent(share);
+                }
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -162,8 +260,15 @@ public class MainActivity extends Activity {
         web.setDownloadListener((url, ua, cd, mime, len) -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
         });
+        web.addJavascriptInterface(new Object(){
+            @JavascriptInterface public int apkVersionCode(){return ApkUpdater.versionCode(MainActivity.this);}
+            @JavascriptInterface public void updateApk(String url){
+                ApkUpdater.downloadAndInstall(MainActivity.this,url,(pct,st)->runOnUiThread(()->
+                    web.evaluateJavascript("window.__apkUpd&&__apkUpd("+pct+",'"+st+"')",null)));}
+        },"AndroidBridge");
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/www/index.html");
+        handleShareIntent(getIntent());
     }
 
     @Override protected void onActivityResult(int req, int result, Intent data) {
