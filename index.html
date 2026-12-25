@@ -516,7 +516,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 24/12/2026 — Jardel Notes v30 — 📥 importar Markdown, 💻 bloco de código e 📕 PDF leve/normal/alta</div>
+    <div class="ver">Atualizado em 25/12/2026 — Jardel Notes v31 — 🎨 preencher forma, 📊 Meu estudo e 🧲 guias de alinhamento</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -604,7 +604,7 @@ let tool="pen",color=COLORS[1],size=5,zoom=1,activeSheet="main",zoomPan=true;
 let undoStack=[],redoStack=[];
 let fullMode=localStorage.getItem("jardel-notes-full")==="1";
 let tabs=[],activeTab=-1;try{tabs=JSON.parse(localStorage.getItem("jardel-notes-tabs")||"[]")}catch(e){tabs=[]}
-let selection=null,tempRect=null,moveArmed=false;
+let selection=null,tempRect=null,moveArmed=false,guideLines=null;
 let curFolder=localStorage.getItem("jardel-notes-folder")||"";
 let readingMode=false,laserMode=false;
 let favOnly=false;
@@ -981,6 +981,9 @@ function calliFactor(dx,dy){const len=Math.hypot(dx,dy);if(!len)return 1;
  return 0.30+1.55*Math.abs(Math.sin(ang+Math.PI/4))}
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
+ if(s.t==="fill"){x.globalAlpha=s.alpha||0.35;x.fillStyle=s.c||"#f97316";x.beginPath();
+  x.moveTo(s.pts[0][0],s.pts[0][1]);for(const pt of s.pts.slice(1))x.lineTo(pt[0],pt[1]);
+  x.closePath();x.fill();x.globalAlpha=1;x.restore();return}
  if(s.t==="rect"){const x0=s.pts[0][0],y0=s.pts[0][1],sw=s.sw||400,sh=s.sh||200,r=Math.min(24,sh/2,sw/2);
   x.fillStyle=s.c||"#0f172a";x.beginPath();x.moveTo(x0+r,y0);x.lineTo(x0+sw-r,y0);x.quadraticCurveTo(x0+sw,y0,x0+sw,y0+r);x.lineTo(x0+sw,y0+sh-r);x.quadraticCurveTo(x0+sw,y0+sh,x0+sw-r,y0+sh);x.lineTo(x0+r,y0+sh);x.quadraticCurveTo(x0,y0+sh,x0,y0+sh-r);x.lineTo(x0,y0+r);x.quadraticCurveTo(x0,y0,x0+r,y0);x.closePath();x.fill();
   if(s.bc){x.strokeStyle=s.bc;x.lineWidth=4;x.stroke()}x.restore();return}
@@ -1053,8 +1056,12 @@ function redrawInk(name){
  for(const s of sheetStrokes(name))drawStroke(x,s);
  if(tempRect&&tempRect.sheet===name){if(tempRect.pts&&tempRect.pts.length>1){x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([16,11]);x.beginPath();x.moveTo(tempRect.pts[0][0],tempRect.pts[0][1]);for(const q of tempRect.pts.slice(1))x.lineTo(q[0],q[1]);x.closePath();x.stroke();x.restore()}else drawSelBox(x,tempRect)}
  else if(selection&&selection.sheet===name)drawSelBox(x,selection.rect);
+ if(guideLines&&guideLines.sheet===name){x.save();x.strokeStyle="#0d9488";x.lineWidth=4;x.setLineDash([22,14]);
+  if(guideLines.v!==null&&guideLines.v!==undefined){x.beginPath();x.moveTo(guideLines.v,0);x.lineTo(guideLines.v,c.height);x.stroke()}
+  if(guideLines.h!==null&&guideLines.h!==undefined){x.beginPath();x.moveTo(0,guideLines.h);x.lineTo(W,guideLines.h);x.stroke()}
+  x.restore()}
 }
-function clearSelection(redraw=true){const sh=selection&&selection.sheet;selection=null;moveArmed=false;if(redraw&&sh&&cur)redrawInk(sh);updateSelBar()}
+function clearSelection(redraw=true){const sh=selection&&selection.sheet;selection=null;moveArmed=false;guideLines=null;if(redraw&&sh&&cur)redrawInk(sh);updateSelBar()}
 function setSelection(sheet,list){
  if(!list.length){clearSelection();toast("Nada selecionado. Circule o rabisco com o laço.");return}
  selection={sheet,strokes:list,rect:unionRect(list)};moveArmed=false;redrawInk(sheet);updateSelBar();
@@ -1575,8 +1582,11 @@ for(const name of ["main","scratch"]){
     if(Math.abs(f-1)>0.01)selDrag.moved=true;
     scaleSelectionFrom(selDrag.orig,selDrag.anchor,f);
    }else if(selection){
-    const dx=p[0]-selDrag.last[0],dy=p[1]-selDrag.last[1];selDrag.last=p;
+    let dx=p[0]-selDrag.last[0],dy=p[1]-selDrag.last[1];selDrag.last=p;
     if(dx||dy){selDrag.moved=true;
+     const prop={x1:selection.rect.x1+dx,y1:selection.rect.y1+dy,x2:selection.rect.x2+dx,y2:selection.rect.y2+dy};
+     const snap=snapMove(prop,sheetH(name));dx+=snap.dx;dy+=snap.dy;
+     guideLines=(snap.v!==null||snap.h!==null)?{sheet:name,v:snap.v,h:snap.h}:null;
      for(const st of selection.strokes)st.pts=st.pts.map(pt=>[pt[0]+dx,pt[1]+dy]);
      selection.rect={x1:selection.rect.x1+dx,y1:selection.rect.y1+dy,x2:selection.rect.x2+dx,y2:selection.rect.y2+dy};
      redrawInk(name)}
@@ -1617,7 +1627,7 @@ for(const name of ["main","scratch"]){
     if(selDrag.moved){scheduleSave();toast(selDrag.mode==="resize"?"Tamanho ajustado ✓":"Movido ✓")}else undoStack.pop();
     moveArmed=false;updateSelBar();
    }
-   selDrag=null;
+   selDrag=null;guideLines=null;redrawInk(name);
   }
   if(drawing&&pointers.size===0){const done=drawing;drawing=null;finishDrawing(done,name)}
  };
@@ -1755,6 +1765,8 @@ function moreMenu(){
  <button class="menuitem" id="mFlow">🔀 Fluxograma de decisão<small>passo a passo com pergunta Sim/Não — protocolo e conduta</small></button>
  <button class="menuitem" id="mMd">📥 Importar Markdown<small>cole texto com # título, - lista e - [ ] tarefa, ou abra um arquivo .md — vira página bonita</small></button>
  <button class="menuitem" id="mCode">💻 Bloco de código<small>código numerado em caixinha escura, igual nos apps de anotação</small></button>
+ <button class="menuitem" id="mFill">🎨 Preencher forma fechada<small>desenhe um círculo/quadro com a caneta e pinte por dentro com a cor atual</small></button>
+ <button class="menuitem" id="mStats">📊 Meu estudo<small>seus números no Jardel Notes: páginas, favoritas, flashcards e seu perfil</small></button>
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
@@ -1786,6 +1798,8 @@ function moreMenu(){
  $("#mFlow").onclick=()=>flowMenu();
  $("#mMd").onclick=()=>mdMenu();
  $("#mCode").onclick=()=>codeMenu();
+ $("#mFill").onclick=()=>fillMenu();
+ $("#mStats").onclick=()=>statsMenu();
  $("#mGraph").onclick=()=>graphMenu();
  $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
@@ -2330,7 +2344,7 @@ function graphMenu(){
 /* ---------------- v26: limpar por tipo (só um tipo de rabisco) ---------------- */
 const CLEAR_KINDS=[
  ["marker","🖍️ Só marca-texto","some o destaque, a caneta fica",st=>st.t==="marker"],
- ["ink","✏️ Só caneta e caligrafia","some o rabisco de caneta, o resto fica",st=>st.t==="pen"||st.t==="calli"],
+ ["ink","✏️ Só caneta e caligrafia","some o rabisco de caneta, o resto fica",st=>st.t==="pen"||st.t==="calli"||st.t==="fill"],
  ["text","🔤 Só textos e notas adesivas","some texto digitado e nota colada",st=>st.t==="text"||st.t==="sticky"||st.t==="rect"],
  ["tape","🩹 Só fitas revelar","some as fitas que cobrem a resposta",st=>st.t==="tape"],
 ];
@@ -3052,6 +3066,124 @@ function codeMenu(){
   toast("💻 Bloco de código colado ✓")};
 }
 
+
+/* ---------------- v31: preencher forma, Meu estudo e guias de alinhamento ---------------- */
+function snapMove(rect,h){
+ const tol=20;let dx=0,dy=0,v=null,hh=null,best=tol+1;
+ for(const [guide,adj] of [[70,70-rect.x1],[W/2,W/2-(rect.x1+rect.x2)/2],[W-70,(W-70)-rect.x2]])
+  if(Math.abs(adj)<=tol&&Math.abs(adj)<best){best=Math.abs(adj);dx=adj;v=guide}
+ best=tol+1;
+ const ys=[[90,90-rect.y1]];
+ if(h>360){ys.push([h/2,h/2-(rect.y1+rect.y2)/2]);ys.push([h-90,(h-90)-rect.y2])}
+ for(const [guide,adj] of ys)
+  if(Math.abs(adj)<=tol&&Math.abs(adj)<best){best=Math.abs(adj);dy=adj;hh=guide}
+ return{dx:dx,dy:dy,v:v,h:hh};
+}
+function shapeArea(pts){let a=0;for(let i=0,j=pts.length-1;i<pts.length;j=i++)a+=(pts[j][0]+pts[i][0])*(pts[j][1]-pts[i][1]);return Math.abs(a/2)}
+function closedShape(strokes){
+ for(let i=(strokes||[]).length-1;i>=0;i--){
+  const st=strokes[i];
+  if(!st||(st.t!=="pen"&&st.t!=="calli")||!st.pts||st.pts.length<4)continue;
+  const b=strokeBBox(st),w=b.x2-b.x1,h=b.y2-b.y1;
+  if(w<50||h<50)continue;
+  const gap=Math.hypot(st.pts[0][0]-st.pts[st.pts.length-1][0],st.pts[0][1]-st.pts[st.pts.length-1][1]);
+  if(gap>Math.max(90,0.35*Math.hypot(w,h)))continue;
+  if(shapeArea(st.pts)<1500)continue;
+  return st;
+ }
+ return null;
+}
+function fillMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para preencher a forma.");return}
+ const fromSel=selection&&selection.strokes?closedShape(selection.strokes):null;
+ const shape=fromSel||closedShape(cur?cur.strokes:[]);
+ if(!shape){
+  modal(`<h3>🎨 Preencher forma fechada</h3>
+  <p>Não achei uma forma fechada nesta página. Desenhe um <b>círculo</b>, <b>quadro</b> ou outra forma com a caneta, <b>fechando a volta</b> (o fim encostando no começo), e volte aqui: eu pinto por dentro com a cor que estiver escolhida.</p>
+  <button class="btn" style="width:100%" onclick="closeModal()">Entendi, vou desenhar</button>`);
+  return;
+ }
+ modal(`<h3>🎨 Preencher forma fechada</h3>
+ <p>Vou pintar por dentro da última forma fechada com a cor atual da caneta
+ <span style="display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-5px;border:2px solid #cbd5e1;background:${color}"></span>.
+ Para outra cor, feche, troque a cor na barra e volte.</p>
+ <button class="menuitem" id="fillSoft">🫧 Preencher suave<small>transparente — dá para escrever e ler por cima</small></button>
+ <button class="menuitem" id="fillStrong">🎨 Preencher forte<small>cor bem viva, para destacar de verdade</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ const apply=alpha=>{if(!cur)return;
+  const sheet=fromSel?selection.sheet:"main",arr=sheetStrokes(sheet),idx=arr.indexOf(shape);
+  if(idx<0){closeModal();toast("A forma sumiu da página. Desenhe de novo e tente outra vez.");return}
+  pushUndo();
+  arr.splice(idx,0,{t:"fill",c:color,alpha:alpha,pts:JSON.parse(JSON.stringify(shape.pts))});
+  closeModal();redrawInk(sheet);scheduleSave();
+  toast("🎨 Forma preenchida ✓ Desfazer volta atrás.")};
+ $("#fillSoft").onclick=()=>apply(0.28);
+ $("#fillStrong").onclick=()=>apply(0.55);
+}
+function studyStats(nbs,pgs,cards,now){
+ const st={notebooks:(nbs||[]).length,pages:(pgs||[]).length,fav:0,locked:0,audio:0,
+  strokes:0,texts:0,stickies:0,tapes:0,fills:0,cards:(cards||[]).length,due:0,
+  topNb:"",topNbCount:0,topTag:"",topTagCount:0,tags:0,last:0};
+ const nbCount={},tagCount={};
+ for(const pg of pgs||[]){
+  if(pg.fav)st.fav++;if(pg.locked)st.locked++;
+  if(pg.audio&&pg.audio.data)st.audio++;
+  if(pg.nb)nbCount[pg.nb]=(nbCount[pg.nb]||0)+1;
+  for(const t of pg.tags||[])tagCount[t]=(tagCount[t]||0)+1;
+  if((pg.updated||0)>st.last)st.last=pg.updated||0;
+  for(const s of [...(pg.strokes||[]),...(pg.scratch||[])]){
+   st.strokes++;
+   if(s.t==="text")st.texts++;else if(s.t==="sticky")st.stickies++;
+   else if(s.t==="tape")st.tapes++;else if(s.t==="fill")st.fills++;
+  }
+ }
+ for(const nb of nbs||[])if((nbCount[nb.id]||0)>st.topNbCount){st.topNbCount=nbCount[nb.id];st.topNb=nb.name||""}
+ st.tags=Object.keys(tagCount).length;
+ for(const t of Object.keys(tagCount))if(tagCount[t]>st.topTagCount){st.topTagCount=tagCount[t];st.topTag=t}
+ for(const c of cards||[])if((c.due||0)<=(now||Date.now()))st.due++;
+ st.profile=st.cards>=20?["🦉","Coruja da revisão","flashcard é o seu superpoder: revisar um pouco todo dia fixa a matéria."]
+  :st.audio>=3?["🦇","Morcego da aula","você ouve tudo: áudio da aula guardado para rever no ponto certo."]
+  :st.pages>=30?["🐘","Elefante da memória","caderno cheio e organizado: nada do que você estudou se perde."]
+  :st.tags>=5?["🐙","Polvo organizado","etiqueta para todo lado: você acha qualquer página em segundos."]
+  :st.fav>=5?["⭐","Caçador de favoritas","estrela no que importa: revisão rápida antes da prova."]
+  :["🐢","Tartaruga constante","um passo de cada vez, sem parar: é assim que se passa em concurso."];
+ return st;
+}
+function statsLines(st){
+ const lines=[st.profile[0]+" "+st.profile[1],
+  "📒 "+st.notebooks+" caderno(s) · 📄 "+st.pages+" página(s) · ⭐ "+st.fav+" favorita(s)",
+  "🃏 "+st.cards+" flashcard(s)"+(st.due?" · ⏰ "+st.due+" para revisar agora":""),
+  "✏️ "+st.strokes+" rabisco(s) no total · 🔤 "+st.texts+" texto(s) · 📌 "+st.stickies+" nota(s)"];
+ if(st.topNb)lines.push("🏆 Caderno mais cheio: "+st.topNb+" ("+st.topNbCount+" página(s))");
+ if(st.topTag)lines.push("🏷️ Etiqueta mais usada: #"+st.topTag+" ("+st.topTagCount+" página(s))");
+ if(st.audio)lines.push("🎙️ "+st.audio+" página(s) com áudio da aula");
+ return lines;
+}
+function statsStrokes(st,dateStr){
+ const lines=statsLines(st),x=60,y=90,w=980,lh=58,h=110+lines.length*lh+30;
+ const out=[{t:"rect",c:"#ecfdf5",bc:"#0b6e5d",sw:w,sh:h,pts:[[x,y]]},
+  {t:"text",c:"#0a4f47",size:46,weight:900,pts:[[x+44,y+66]],text:"📊 Meu estudo"+(dateStr?" — "+dateStr:"")}];
+ lines.forEach((ln,i)=>out.push({t:"text",c:i===0?"#0b6e5d":"#1e293b",size:i===0?40:36,
+  weight:i===0?900:700,pts:[[x+44,y+126+i*lh]],text:ln}));
+ return out;
+}
+function statsMenu(){
+ const st=studyStats(notebooks,pages,loadCards(),Date.now());
+ const lastTxt=st.last?new Date(st.last).toLocaleDateString("pt-BR"):"—";
+ modal(`<h3>📊 Meu estudo</h3>
+ <p style="font-size:20px"><b>${st.profile[0]} ${esc(st.profile[1])}</b><br>${esc(st.profile[2])}</p>
+ ${statsLines(st).slice(1).map(ln=>`<div class="menuitem" style="cursor:default">${esc(ln)}</div>`).join("")}
+ <p>Última página mexida: <b>${lastTxt}</b>. Tudo fica só neste aparelho.</p>
+ ${cur&&!cur.locked?`<button class="menuitem" id="statsPaste">📌 Colar este resumo na página<small>vira um cartão bonito para guardar ou compartilhar</small></button>`:""}
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ const b=$("#statsPaste");
+ if(b)b.onclick=()=>{if(!cur)return;
+  const strokes=statsStrokes(st,new Date().toLocaleDateString("pt-BR"));
+  pushUndo();cur.strokes.push(...strokes);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",strokes);
+  toast("📊 Resumo colado na página ✓")};
+}
+
 /* ---------------- Ajuda guiada (Comece aqui) ---------------- */
 const GUIDE=[
  ["📸","1. Pegue a questão","Tire um print da questão no vídeo ou no app, ou abra um PDF/Word. Aqui você anota por cima sem estragar o original.",null],
@@ -3117,7 +3249,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣1️⃣ <b>Novidades v28:</b> <b>☰ Mais → 🧠 Mapa mental</b> coloca o tema no centro com ramos coloridos; <b>☰ Mais → 🕰️ Linha do tempo</b> organiza datas e acontecimentos em ordem; e <b>☰ Mais → 🔄 Diagrama de ciclo</b> monta as etapas em círculo com setas. Depois é só escrever por cima e mover com <b>⬚ Selecionar</b>.</p>
  <p>2️⃣2️⃣ <b>Novidades v29:</b> <b>☰ Mais → 🔀 Fluxograma de decisão</b> monta passo a passo com pergunta <b>Sim/Não</b> (linha começando com <b>?</b> vira losango de decisão, com caixinha do “não” do lado); nos <b>🃏 Flashcards</b>, o <b>❓ Quiz rápido</b> transforma seus cartões em múltipla escolha com placar; e a cor que você escolher no seletor <b>🎨 outra cor</b> fica salva em <b>Minhas cores</b> na barra, para reutilizar com um toque.</p>
  <p>2️⃣3️⃣ <b>Novidades v30:</b> <b>☰ Mais → 📥 Importar Markdown</b> transforma texto colado ou arquivo <b>.md</b> em página bonita (<b>#</b> título, <b>-</b> lista, <b>- [ ]</b> tarefa); <b>💻 Bloco de código</b> cola código numerado em caixinha escura; e <b>📕 Baixar PDF</b> agora tem <b>leve</b> (WhatsApp), <b>normal</b> e <b>alta qualidade</b> (imprimir).</p>
- <p>2️⃣4️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣4️⃣ <b>Novidades v31:</b> desenhe uma forma fechada com a caneta e toque em <b>☰ Mais → 🎨 Preencher forma fechada</b> para pintar por dentro com a cor atual; <b>📊 Meu estudo</b> mostra seus números (páginas, favoritas, flashcards para revisar) e seu perfil de estudo; e ao <b>mover uma seleção</b>, ela <b>encaixa sozinha</b> no centro e nas margens da folha, com <b>guias verdes</b> mostrando o alinhamento.</p>
+ <p>2️⃣5️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3187,7 +3320,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=30;
+const APP_VERSION=31;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
