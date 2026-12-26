@@ -65,6 +65,9 @@ h2.sec{font-size:20px;margin:20px 0 10px}
 body.panning #viewport{cursor:grabbing}
 #zoomWrap{margin:0 auto;padding:10px}
 .sheet{background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);position:relative;overflow:hidden}
+/* v34 leitura noturna: inverte só a folha na tela; original e PDF/PNG não mudam */
+#editor.night .sheet{filter:invert(1) hue-rotate(180deg)}
+#editor.night #viewport{background:#111827}
 .sheet.active{outline:4px solid var(--orange)}
 .sheet canvas{display:block;width:100%;height:auto;touch-action:none}
 .sheet canvas.ink{position:absolute;inset:0}
@@ -516,7 +519,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 25/12/2026 — Jardel Notes v33 — 📤 aparece no Compartilhar do Android: print/PDF direto pra rabiscar</div>
+    <div class="ver">Atualizado em 26/12/2026 — Jardel Notes v34 — 📕 PDF por intervalo de páginas, 🌙 leitura noturna e ⌨️ atalhos de teclado</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1749,7 +1752,9 @@ function moreMenu(){
  modal(`<h3>Mais opções</h3>
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
- <button class="menuitem" id="mPdf">📕 Baixar PDF<small>leve para enviar no WhatsApp, normal ou alta qualidade para imprimir</small></button>
+ <button class="menuitem" id="mPdf">📕 Baixar PDF<small>esta página, um intervalo (ex.: 2-4, 6) ou o caderno todo — leve, normal ou alta</small></button>
+ <button class="menuitem" id="mNight">${nightMode?"☀️ Leitura noturna: ligada":"🌙 Leitura noturna"}<small>${nightMode?"toque para voltar ao claro":"inverte a folha na tela para estudar no escuro; o PDF continua normal"}</small></button>
+ <button class="menuitem" id="mKeys">⌨️ Atalhos de teclado<small>para tablet/computador com teclado: trocar ferramenta, página e zoom sem tocar</small></button>
  <button class="menuitem" id="mFav">${cur&&cur.fav?"⭐ Desfavoritar esta página":"⭐ Favoritar esta página"}<small>${cur&&cur.fav?"tira a estrela; ela sai das Favoritas":"marca com estrela para achar rápido na tela inicial"}</small></button>
  <button class="menuitem" id="mTags">🏷️ Etiquetas desta página<small>${cur&&pageTags(cur).length?pageTags(cur).map(t=>"#"+esc(t)).join(" "):"ex.: prova, revisão, dúvida — para achar rápido"}</small></button>
  <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
@@ -1782,6 +1787,8 @@ function moreMenu(){
  $("#mShare").onclick=()=>{closeModal();sharePage()};
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
  $("#mPdf").onclick=()=>pdfMenu();
+ $("#mNight").onclick=()=>{closeModal();toggleNight()};
+ $("#mKeys").onclick=()=>keysMenu();
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
  $("#mFav").onclick=async()=>{cur.fav=!cur.fav;closeModal();await saveNow();toast(cur.fav?"⭐ Página favoritada — fica em ⭐ Favoritas na tela inicial":"Estrela tirada desta página")};
  $("#mTags").onclick=async()=>{closeModal();const v=await askText("🏷️ Etiquetas da página","Escreva separadas por vírgula (ex.: prova, revisão). Para tirar todas, escreva: nenhuma",pageTags(cur).join(", "),"Salvar etiquetas");if(v===null)return;cur.tags=(v.trim().toLowerCase()==="nenhuma")?[]:parseTags(v);await saveNow();toast(cur.tags.length?"🏷️ Etiquetas: "+cur.tags.map(t=>"#"+t).join(" ")+" — filtre na tela inicial":"Etiquetas tiradas desta página")};
@@ -1852,43 +1859,168 @@ async function sharePage(){
 }
 $("#btnShareTop").onclick=sharePage;
 async function downloadPng(){const c=await compositeCanvas(W);c.toBlob(b=>{downloadBlob(b,fileName("png"));toast("Imagem baixada ✓")},"image/png")}
+/* ---------------- v34: PDF por intervalo, leitura noturna, atalhos ----------------
+   Base: Notability 16.16.1/16.16.2 (intervalo de páginas digitado ao exportar,
+   PDF invertido no escuro, atalhos de teclado) — aqui igual ou melhor, sem custo
+   quando desligado: filtro só na tela, atalho só com teclado, PDF gera sob demanda. */
+function parsePageRange(input,total,current){
+ const raw=String(input||"").trim().toLowerCase();
+ if(!raw||raw==="esta"||raw==="atual")return{pages:[current]};
+ if(raw==="todas"||raw==="tudo"||raw==="all"){
+  if(total>50)return{error:"O caderno tem "+total+" páginas. Por segurança, baixe no máximo 50 por PDF (ex.: 1-50 e depois 51-"+total+")."};
+  return{pages:Array.from({length:total},(_,i)=>i)};
+ }
+ const out=new Set();
+ for(const part of raw.split(/[,;]+/)){
+  const t=part.trim();if(!t)continue;
+  const m=t.match(/^(\d+)\s*(?:-|a|até|ate)\s*(\d+)$/)||t.match(/^(\d+)$/);
+  if(!m)return{error:"Não entendi \""+t+"\". Escreva assim: 2-4, 6 — ou \"todas\"."};
+  const a=+m[1],b=m[2]?+m[2]:a;
+  if(a<1||b>total||a>b)return{error:"Página fora do caderno: este caderno tem "+total+" página(s). Confira o intervalo (ex.: 1-"+total+")."};
+  for(let i=a;i<=b;i++)out.add(i-1);
+ }
+ if(!out.size)return{error:"Escreva as páginas assim: 2-4, 6 — ou \"todas\"."};
+ if(out.size>50)return{error:"São "+out.size+" páginas. Por segurança, baixe no máximo 50 por PDF."};
+ return{pages:[...out].sort((x,y)=>x-y)};
+}
+function pageRangeLabel(idxs){
+ const nums=idxs.map(i=>i+1);const parts=[];let start=nums[0],prev=nums[0];
+ for(let i=1;i<=nums.length;i++){
+  if(nums[i]===prev+1){prev=nums[i];continue}
+  parts.push(start===prev?String(start):start+"-"+prev);
+  start=prev=nums[i];
+ }
+ return parts.join(",");
+}
 function pdfMenu(){
- modal(`<h3>📕 Baixar PDF</h3><p>Escolha o tamanho do arquivo. O conteúdo é o mesmo — muda só o peso e a nitidez.</p>
+ const list=navPages(),idx=Math.max(0,list.findIndex(p=>cur&&p.id===cur.id));
+ modal(`<h3>📕 Baixar PDF</h3>
+ <p>Quais páginas? Deixe <b>vazio</b> para só esta (página ${idx+1} de ${list.length}), escreva um <b>intervalo</b> ou <b>todas</b>.</p>
+ <input id="pdfRange" type="text" inputmode="text" autocomplete="off" placeholder="Ex.: 2-4, 6  ou  todas" aria-label="Páginas do PDF">
+ <p style="margin:8px 2px 0">Depois escolha o tamanho do arquivo — o conteúdo é o mesmo, muda só peso e nitidez.</p>
  <button class="menuitem" id="pdfLight">🪶 Leve<small>arquivo menor, ideal para enviar no WhatsApp/e-mail</small></button>
  <button class="menuitem" id="pdfNormal">📕 Normal<small>equilíbrio entre peso e nitidez (o de sempre)</small></button>
  <button class="menuitem" id="pdfHigh">🔎 Alta qualidade<small>mais nítido para imprimir, arquivo maior</small></button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
- $("#pdfLight").onclick=()=>{closeModal();downloadPdf("leve")};
- $("#pdfNormal").onclick=()=>{closeModal();downloadPdf("normal")};
- $("#pdfHigh").onclick=()=>{closeModal();downloadPdf("alta")};
+ const go=size=>{
+  const inp=$("#pdfRange"),chk=parsePageRange(inp.value,list.length,idx);
+  if(chk.error){inp.classList.add("invalid");toast("⚠️ "+chk.error);inp.focus();return}
+  closeModal();downloadPdf(size,chk.pages);
+ };
+ $("#pdfLight").onclick=()=>go("leve");
+ $("#pdfNormal").onclick=()=>go("normal");
+ $("#pdfHigh").onclick=()=>go("alta");
 }
-async function downloadPdf(size){
+async function downloadPdf(size,pageIdxs){
  const conf={leve:[550,0.62,"-leve"],normal:[W,0.88,""],alta:[1650,0.92,"-alta"]}[size]||[W,0.88,""];
- const c=await compositeCanvas(conf[0]);
- const jpeg=c.toDataURL("image/jpeg",conf[1]).split(",")[1];
- const bin=atob(jpeg);const imgBytes=new Uint8Array(bin.length);
- for(let i=0;i<bin.length;i++)imgBytes[i]=bin.charCodeAt(i);
- const pw=595,ph=Math.round(pw*c.height/c.width);
- const enc=s=>new TextEncoder().encode(s);
+ const list=navPages();
+ const idxs=(pageIdxs&&pageIdxs.length?pageIdxs:[Math.max(0,list.findIndex(p=>cur&&p.id===cur.id))]).filter(i=>list[i]);
+ if(!idxs.length){toast("⚠️ Nenhuma página para o PDF.");return}
+ if(idxs.length>1)toast("📕 Gerando PDF com "+idxs.length+" páginas ("+pageRangeLabel(idxs)+")…");
+ const rendered=[];
+ for(const i of idxs){
+  const c=await compositeCanvas(conf[0],list[i]);
+  const jpeg=c.toDataURL("image/jpeg",conf[1]).split(",")[1];
+  const bin=atob(jpeg);const bytes=new Uint8Array(bin.length);
+  for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+  rendered.push({w:c.width,h:c.height,ph:Math.round(595*c.height/c.width),bytes});
+ }
+ if(cur){await drawBg("main");redrawInk("main");await drawBg("scratch");redrawInk("scratch")}
+ const pw=595,enc=s=>new TextEncoder().encode(s);
  const parts=[];let len=0;const offsets=[];
  const push=b=>{parts.push(b);len+=b.length};
- push(enc("%PDF-1.4\n"));
  const obj=(n,body)=>{offsets[n]=len;push(enc(n+" 0 obj\n"));push(body);push(enc("\nendobj\n"))};
+ push(enc("%PDF-1.4\n"));
  obj(1,enc("<< /Type /Catalog /Pages 2 0 R >>"));
- obj(2,enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
- obj(3,enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
- offsets[4]=len;push(enc(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`));
- push(imgBytes);push(enc("\nendstream\nendobj\n"));
- const content=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
- obj(5,enc(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
- const xref=len;
- let tail="xref\n0 6\n0000000000 65535 f \n";
- for(let i=1;i<=5;i++)tail+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
- tail+=`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+ const kids=rendered.map((_,i)=>(3+i*3)+" 0 R").join(" ");
+ obj(2,enc("<< /Type /Pages /Kids ["+kids+"] /Count "+rendered.length+" >>"));
+ rendered.forEach((r,i)=>{
+  const pageObj=3+i*3,imgObj=pageObj+1,contObj=pageObj+2;
+  obj(pageObj,enc("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+r.ph+"] /Resources << /XObject << /Im0 "+imgObj+" 0 R >> >> /Contents "+contObj+" 0 R >>"));
+  offsets[imgObj]=len;
+  push(enc(imgObj+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+r.w+" /Height "+r.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+r.bytes.length+" >>\nstream\n"));
+  push(r.bytes);push(enc("\nendstream\nendobj\n"));
+  const content="q "+pw+" 0 0 "+r.ph+" 0 0 cm /Im0 Do Q";
+  obj(contObj,enc("<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream"));
+ });
+ const totalObjs=2+rendered.length*3,xref=len;
+ let tail="xref\n0 "+(totalObjs+1)+"\n0000000000 65535 f \n";
+ for(let i=1;i<=totalObjs;i++)tail+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ tail+="trailer\n<< /Size "+(totalObjs+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  push(enc(tail));
- downloadBlob(new Blob(parts,{type:"application/pdf"}),fileName("pdf").replace(/\.pdf$/,conf[2]+".pdf"));
- toast("PDF baixado ✓"+(conf[2]?" ("+conf[2].slice(1)+")":""));
+ let name;
+ if(rendered.length===1)name=fileName("pdf").replace(/\.pdf$/,conf[2]+".pdf");
+ else{
+  const nb=notebooks.find(n=>cur&&n.id===cur.nb);
+  const base=((nb&&nb.name)||"caderno").replace(/[^\wÀ-ÿ -]/g,"").trim().replace(/\s+/g,"-")||"caderno";
+  name=base+"-paginas-"+pageRangeLabel(idxs).replace(/,/g,"_")+conf[2]+".pdf";
+ }
+ downloadBlob(new Blob(parts,{type:"application/pdf"}),name);
+ toast("PDF baixado ✓ "+(rendered.length>1?"("+rendered.length+" páginas: "+pageRangeLabel(idxs)+")":conf[2]?"("+conf[2].slice(1)+")":""));
 }
+let nightMode=false;
+try{nightMode=localStorage.getItem("jardel-notes-night")==="1"}catch(e){}
+function applyNight(){const ed=$("#editor");if(ed)ed.classList.toggle("night",nightMode)}
+function toggleNight(){
+ nightMode=!nightMode;applyNight();
+ try{localStorage.setItem("jardel-notes-night",nightMode?"1":"0")}catch(e){}
+ toast(nightMode?"🌙 Leitura noturna ligada: folha invertida só na tela. PDF e imagem continuam normais.":"☀️ Leitura noturna desligada: folha clara de volta.");
+}
+applyNight();
+function shortcutAction(key,mod,shift){
+ const k=String(key||"").toLowerCase();
+ if(mod){
+  if(k==="z")return shift?"redo":"undo";
+  if(k==="y")return"redo";
+  if(k==="s")return"pdf";
+  return null;
+ }
+ const tools={p:"pen",m:"marker",b:"eraser",t:"text",s:"select",h:"hand",l:"line",f:"tape"};
+ if(tools[k])return"tool:"+tools[k];
+ if(k==="arrowright")return"next";
+ if(k==="arrowleft")return"prev";
+ if(k==="+"||k==="=")return"zoomin";
+ if(k==="-"||k==="_")return"zoomout";
+ if(k==="0")return"zoomfit";
+ if(k==="n")return"night";
+ return null;
+}
+function keysMenu(){
+ modal(`<h3>⌨️ Atalhos de teclado</h3>
+ <p>Para tablet ou computador com teclado. No celular, nada muda.</p>
+ <p><b>P</b> caneta · <b>M</b> marca-texto · <b>B</b> borracha · <b>T</b> texto<br>
+ <b>S</b> selecionar · <b>H</b> mover imagem · <b>L</b> linha · <b>F</b> fita revelar</p>
+ <p><b>← →</b> página anterior/próxima · <b>+ −</b> zoom · <b>0</b> ajustar à tela<br>
+ <b>N</b> leitura noturna liga/desliga</p>
+ <p><b>Ctrl+Z</b> desfazer · <b>Ctrl+Shift+Z</b> ou <b>Ctrl+Y</b> refazer · <b>Ctrl+S</b> baixar PDF</p>
+ <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
+}
+document.addEventListener("keydown",e=>{
+ const t=e.target;
+ if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable))return;
+ if(!$("#modalBack").classList.contains("hidden")){
+  if(e.key==="Escape")closeModal();
+  return;
+ }
+ if(!cur||$("#editor").classList.contains("hidden"))return;
+ const act=shortcutAction(e.key,e.ctrlKey||e.metaKey,e.shiftKey);
+ if(!act)return;
+ e.preventDefault();
+ if(act.startsWith("tool:")){
+  tool=act.slice(5);zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
+  const found=TOOLS.find(x=>x[0]===tool);
+  if(found)toast(found[1]+" "+found[2]+" pronta (teclado)");
+ }
+ else if(act==="undo")doUndo();
+ else if(act==="redo")doRedo();
+ else if(act==="pdf")pdfMenu();
+ else if(act==="next")goPage(1);
+ else if(act==="prev")goPage(-1);
+ else if(act==="zoomin"){zoomTo(zoom*1.3);toast("Zoom "+Math.round(zoom*100)+"%")}
+ else if(act==="zoomout"){if(zoom/1.3<=1.01)fitZoom(false);else zoomTo(zoom/1.3)}
+ else if(act==="zoomfit")fitZoom(true);
+ else if(act==="night")toggleNight();
+});
 
 
 /* ---------------- v15: folha, leitura/laser, áudio, flashcards, Pomodoro ---------------- */
@@ -3250,7 +3382,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣2️⃣ <b>Novidades v29:</b> <b>☰ Mais → 🔀 Fluxograma de decisão</b> monta passo a passo com pergunta <b>Sim/Não</b> (linha começando com <b>?</b> vira losango de decisão, com caixinha do “não” do lado); nos <b>🃏 Flashcards</b>, o <b>❓ Quiz rápido</b> transforma seus cartões em múltipla escolha com placar; e a cor que você escolher no seletor <b>🎨 outra cor</b> fica salva em <b>Minhas cores</b> na barra, para reutilizar com um toque.</p>
  <p>2️⃣3️⃣ <b>Novidades v30:</b> <b>☰ Mais → 📥 Importar Markdown</b> transforma texto colado ou arquivo <b>.md</b> em página bonita (<b>#</b> título, <b>-</b> lista, <b>- [ ]</b> tarefa); <b>💻 Bloco de código</b> cola código numerado em caixinha escura; e <b>📕 Baixar PDF</b> agora tem <b>leve</b> (WhatsApp), <b>normal</b> e <b>alta qualidade</b> (imprimir).</p>
  <p>2️⃣4️⃣ <b>Novidades v31:</b> desenhe uma forma fechada com a caneta e toque em <b>☰ Mais → 🎨 Preencher forma fechada</b> para pintar por dentro com a cor atual; <b>📊 Meu estudo</b> mostra seus números (páginas, favoritas, flashcards para revisar) e seu perfil de estudo; e ao <b>mover uma seleção</b>, ela <b>encaixa sozinha</b> no centro e nas margens da folha, com <b>guias verdes</b> mostrando o alinhamento.</p>
- <p>2️⃣5️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣5️⃣ <b>Novidades v34:</b> <b>☰ Mais → 📕 Baixar PDF</b> aceita <b>intervalo de páginas</b> (ex.: <b>2-4, 6</b> ou <b>todas</b>) num PDF só; <b>🌙 Leitura noturna</b> inverte a folha na tela para estudar no escuro (o PDF continua normal); e com <b>teclado</b> dá para trocar de ferramenta/página/zoom — veja em <b>☰ Mais → ⌨️ Atalhos de teclado</b>.</p>
+ <p>2️⃣6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3320,7 +3453,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=33;
+const APP_VERSION=34;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
