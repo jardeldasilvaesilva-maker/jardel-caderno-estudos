@@ -73,5 +73,46 @@
         }
       ]
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Novo rabisco",
+      "short_name": "Novo rabisco",
+      "description": "Começar uma página nova pra rabiscar",
+      "url": "../?atalho=novo",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Abrir PDF/print",
+      "short_name": "Abrir PDF",
+      "description": "Abrir um PDF, print ou documento pra rabiscar por cima",
+      "url": "../?atalho=abrir",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Minhas páginas",
+      "short_name": "Minhas páginas",
+      "description": "Ver suas páginas salvas",
+      "url": "../?atalho=paginas",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
