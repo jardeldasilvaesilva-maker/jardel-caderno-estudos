@@ -519,7 +519,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 26/12/2026 — Jardel Notes v34 — 📕 PDF por intervalo de páginas, 🌙 leitura noturna e ⌨️ atalhos de teclado</div>
+    <div class="ver">Atualizado em 26/12/2026 — Jardel Notes v35 — 📲 atalhos no ícone: segure o ícone e abra Novo rabisco, Abrir PDF/print ou Minhas páginas</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -3576,5 +3576,15 @@ function check(){var now=Date.now();if(now-lastCheck<60000)return;lastCheck=now;
  bar.appendChild(btn);bar.appendChild(later);document.body.appendChild(bar);
 }).catch(function(){});}
 setTimeout(check,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)check();});
-}catch(e){}})();</script></body>
+}catch(e){}})();</script><script>/* atalhos-icone-notes */
+(function(){try{var a=new URLSearchParams(location.search).get('atalho');if(!a)return;
+document.documentElement.dataset.atalho=a;var n=0;
+var t=setInterval(function(){n++;try{
+ if(a==='novo'){var b=document.getElementById('qNew');if(b){b.click();clearInterval(t);}}
+ else if(a==='abrir'){var b2=document.getElementById('qDoc');if(b2){b2.scrollIntoView({block:'center'});b2.focus();b2.click();clearInterval(t);}}
+ else if(a==='paginas'){var el=document.getElementById('pagesTitle')||document.getElementById('pagesGrid');
+  if(el){el.scrollIntoView({block:'start'});clearInterval(t);}}
+ else clearInterval(t);
+}catch(e){} if(n>40)clearInterval(t);},150);}catch(e){}})();
+</script></body>
 </html>
