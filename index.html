@@ -519,7 +519,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 27/12/2026 — Jardel Notes v36 — ✒️ caligrafia com cor própria, 🔒 travar objeto e 🤏 sem zoom acidental da palma</div>
+    <div class="ver">Atualizado em 27/12/2026 — Jardel Notes v37 — 🔒 proteção dos dados salvos neste aparelho</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1379,7 +1379,7 @@ async function makeThumb(p){
 async function saveNow(force){
  const p=cur;if(!p)return;p.updated=Date.now();
  p.thumb=await makeThumb(p);
- await dbPut("pages",p);
+ await dbPut("pages",p);if(window.__protegeDados)__protegeDados();
  const i=pages.findIndex(x=>x.id===p.id);if(i>=0)pages[i]=p;
  $("#saveState").textContent="Salvo ✓ "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
 }
@@ -3507,7 +3507,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=36;
+const APP_VERSION=37;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -3640,5 +3640,15 @@ var t=setInterval(function(){n++;try{
   if(el){el.scrollIntoView({block:'start'});clearInterval(t);}}
  else clearInterval(t);
 }catch(e){} if(n>40)clearInterval(t);},150);}catch(e){}})();
-</script></body>
+</script><script>/* protecao dos dados: pede armazenamento persistente no primeiro salvamento (web.dev offline-data) */
+(function(){var feito=false;window.__protegeDados=function(){if(feito)return;feito=true;
+function mostra(t){try{var d=document.createElement("div");d.textContent=t;d.setAttribute("role","status");
+d.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:99999;background:rgba(20,24,32,.92);color:#fff;padding:7px 14px;border-radius:999px;font:600 12px system-ui,sans-serif;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap";
+document.body.appendChild(d);setTimeout(function(){d.remove()},7000)}catch(e){}}
+if(!navigator.storage||!navigator.storage.persist){mostra("🛡️ Dados ainda não protegidos");return}
+navigator.storage.persisted().then(function(p){return p||navigator.storage.persist()})
+.then(function(p){mostra(p?"🔒 Dados protegidos neste aparelho":"🛡️ Dados ainda não protegidos")})
+.catch(function(){mostra("🛡️ Dados ainda não protegidos")});};})();
+</script>
+</body>
 </html>
