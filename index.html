@@ -519,7 +519,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 26/12/2026 — Jardel Notes v35 — 📲 atalhos no ícone: segure o ícone e abra Novo rabisco, Abrir PDF/print ou Minhas páginas</div>
+    <div class="ver">Atualizado em 27/12/2026 — Jardel Notes v36 — ✒️ caligrafia com cor própria, 🔒 travar objeto e 🤏 sem zoom acidental da palma</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -615,6 +615,44 @@ let tagFilter="";
 let eraserOnlyMarker=localStorage.getItem("jardel-notes-eraser-marker")==="1";
 let pageSelectMode=false;const selectedPages=new Set();let suppressPageClickUntil=0;
 let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
+/* v36: caligrafia com cor/espessura proprias, travar objetos, anti zoom acidental */
+let pinchOff=false;try{pinchOff=localStorage.getItem("jardel-notes-pinch-off")==="1"}catch(e){}
+let penColor=COLORS[1],penSize=5,calliColor="#7c3aed",calliSize=9;
+try{const _cp=JSON.parse(localStorage.getItem("jardel-notes-calli")||"null");
+ if(_cp&&/^#[0-9a-f]{6}$/i.test(_cp.c||""))calliColor=_cp.c;
+ if(_cp&&[3,5,9,15].includes(+_cp.s))calliSize=+_cp.s}catch(e){}
+function saveCalli(){try{localStorage.setItem("jardel-notes-calli",JSON.stringify({c:calliColor,s:calliSize}))}catch(e){}}
+function switchTool(t){
+ if(t===tool)return;
+ if(tool==="calli"){calliColor=color;calliSize=size;saveCalli()}
+ else if(tool==="pen"||tool==="line"||tool==="text"){penColor=color;penSize=size}
+ tool=t;
+ if(t==="calli"){color=calliColor;size=calliSize}
+ else if(t==="pen"||t==="line"||t==="text"){color=penColor;size=penSize}
+}
+function noteColorSize(){
+ if(tool==="calli"){calliColor=color;calliSize=size;saveCalli()}
+ else if(tool==="pen"||tool==="line"||tool==="text"){penColor=color;penSize=size}
+}
+function selLocked(){return !!(selection&&selection.strokes.some(st=>st.locked))}
+function blockLocked(acao){
+ if(!selLocked())return false;
+ toast("🔒 Tem objeto travado na seleção. Destrave com o botão 🔓 da barra de seleção para "+acao+".");
+ return true;
+}
+function toggleLockSelection(){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ pushUndo();
+ const target=!selection.strokes.every(st=>st.locked);
+ for(const st of selection.strokes){if(target)st.locked=true;else delete st.locked}
+ redrawInk(selection.sheet);updateSelBar();scheduleSave();
+ toast(target?"🔒 Travado ✓ Não move, não apaga e a borracha não pega. Selecione e toque em 🔓 para destravar."
+             :"🔓 Destravado ✓ Já pode mover, apagar e rabiscar por cima.");
+}
+function drawStrokes(x,list){
+ for(const st of list)if(!st.locked)drawStroke(x,st);
+ for(const st of list)if(st.locked)drawStroke(x,st);
+}
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
 let eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,parseInt(localStorage.getItem("jardel-notes-eraser")||"1",10)||0));
 if(!localStorage.getItem("jardel-notes-eraser"))eraserIdx=1;
@@ -675,7 +713,7 @@ async function thumbFromImg(src,strokes){
  x.fillStyle="#fff";x.fillRect(0,0,320,400);
  const scale=320/im.naturalWidth,sh=Math.min(im.naturalHeight,400/scale);
  x.drawImage(im,0,0,im.naturalWidth,sh,0,0,320,sh*scale);
- if(strokes&&strokes.length){x.save();x.scale(320/W,320/W);for(const st of strokes)drawStroke(x,st);x.restore()}
+ if(strokes&&strokes.length){x.save();x.scale(320/W,320/W);drawStrokes(x,strokes);x.restore()}
  return c.toDataURL("image/jpeg",0.7)}catch(e){return ""}
 }
 let repairingThumbs=false;
@@ -1056,7 +1094,7 @@ function drawSelBox(x,r){
 function redrawInk(name){
  const c=sheets[name].ink;if(c.width!==W)c.width=W;if(c.height!==sheetH(name))c.height=sheetH(name);const x=c.getContext("2d");
  x.clearRect(0,0,W,c.height);
- for(const s of sheetStrokes(name))drawStroke(x,s);
+ drawStrokes(x,sheetStrokes(name));
  if(tempRect&&tempRect.sheet===name){if(tempRect.pts&&tempRect.pts.length>1){x.save();x.strokeStyle="#f97316";x.lineWidth=5;x.setLineDash([16,11]);x.beginPath();x.moveTo(tempRect.pts[0][0],tempRect.pts[0][1]);for(const q of tempRect.pts.slice(1))x.lineTo(q[0],q[1]);x.closePath();x.stroke();x.restore()}else drawSelBox(x,tempRect)}
  else if(selection&&selection.sheet===name)drawSelBox(x,selection.rect);
  if(guideLines&&guideLines.sheet===name){x.save();x.strokeStyle="#0d9488";x.lineWidth=4;x.setLineDash([22,14]);
@@ -1073,6 +1111,7 @@ function setSelection(sheet,list){
 function saveClip(){
  if(!selection)return;const r=selection.rect;
  clipSel={w:r.x2-r.x1,h:r.y2-r.y1,strokes:JSON.parse(JSON.stringify(selection.strokes))};
+ for(const st of clipSel.strokes)delete st.locked;
  for(const st of clipSel.strokes)st.pts=st.pts.map(pt=>[pt[0]-r.x1,pt[1]-r.y1]);
  try{localStorage.setItem("jardel-notes-clipboard",JSON.stringify(clipSel))}catch(e){}
 }
@@ -1080,6 +1119,7 @@ function copySelection(){
  if(!selection){toast("Primeiro selecione um rabisco.");return}
  saveClip();pushUndo();
  const copies=JSON.parse(JSON.stringify(selection.strokes));
+ for(const st of copies)delete st.locked;
  for(const st of copies)st.pts=st.pts.map(pt=>[pt[0]+40,pt[1]+40]);
  sheetStrokes(selection.sheet).push(...copies);
  const sh=selection.sheet;selection={sheet:sh,strokes:copies,rect:unionRect(copies)};
@@ -1089,6 +1129,7 @@ function pasteSelection(){
  if(!clipSel||!clipSel.strokes||!clipSel.strokes.length){toast("Nada copiado ainda. Selecione um rabisco e toque em Copiar.");return}
  const sheet=activeSheet||"main";pushUndo();
  const pasted=JSON.parse(JSON.stringify(clipSel.strokes));
+ for(const st of pasted)delete st.locked;
  for(const st of pasted)st.pts=st.pts.map(pt=>[pt[0]+70,pt[1]+70]);
  sheetStrokes(sheet).push(...pasted);
  selection={sheet,strokes:pasted,rect:unionRect(pasted)};tool="select";
@@ -1096,6 +1137,7 @@ function pasteSelection(){
 }
 function deleteSelection(){
  if(!selection){toast("Primeiro selecione um rabisco.");return}
+ if(blockLocked("apagar"))return;
  pushUndo();const sh=selection.sheet,arr=sheetStrokes(sh);
  for(const st of selection.strokes){const i=arr.indexOf(st);if(i>=0)arr.splice(i,1)}
  selection=null;moveArmed=false;redrawInk(sh);updateSelBar();scheduleSave();toast("Seleção apagada ✓");
@@ -1113,12 +1155,14 @@ function scaleSelectionFrom(orig,anchor,f){
 }
 function resizeSelectionBy(f){
  if(!selection){toast("Primeiro selecione um rabisco.");return}
+ if(blockLocked("mudar o tamanho"))return;
  pushUndo();const r=selection.rect;
  scaleSelectionFrom(JSON.parse(JSON.stringify(selection.strokes)),[(r.x1+r.x2)/2,(r.y1+r.y2)/2],f);
  scheduleSave();toast("Tamanho ajustado ✓ Também dá para arrastar as bolinhas laranjas ou fazer pinça dentro da caixa.");
 }
 function recolorSelection(){
  if(!selection){toast("Primeiro selecione um rabisco.");return}
+ if(blockLocked("trocar a cor"))return;
  pushUndo();for(const st of selection.strokes)if(st.t!=="eraser"&&st.t!=="sticky"&&st.t!=="rect")st.c=color;
  redrawInk(selection.sheet);scheduleSave();toast("Cor da seleção trocada ✓");
 }
@@ -1139,15 +1183,17 @@ function updateSelBar(){
   `<button class="selbtn" id="selSmaller" data-ic="➖" aria-label="Diminuir" title="Diminuir" ${has?"":"disabled"}>➖ Diminuir</button>`+
   `<button class="selbtn" id="selBigger" data-ic="➕" aria-label="Aumentar" title="Aumentar" ${has?"":"disabled"}>➕ Aumentar</button>`+
   `<button class="selbtn" id="selColor" data-ic="🎨" aria-label="Cor" title="Cor" ${has?"":"disabled"}>🎨 Cor</button>`+
+  `<button class="selbtn ${has&&selection.strokes.every(st=>st.locked)?"armed":""}" id="selLock" data-ic="🔒" aria-label="Travar ou destravar seleção" title="Travar/destravar: travado não move nem apaga" ${has?"":"disabled"}>${has&&selection.strokes.every(st=>st.locked)?"🔓 Destravar":"🔒 Travar"}</button>`+
   `<button class="selbtn" id="selPaste" data-ic="📌" aria-label="Colar" title="Colar" ${hasClip?"":"disabled"}>📌 Colar</button>`+
   `<button class="selbtn dangerb" id="selDelete" data-ic="🗑️" aria-label="Apagar seleção" title="Apagar seleção" ${has?"":"disabled"}>🗑️ Apagar</button>`+
   `<button class="selbtn" id="selCancel" data-ic="✖" aria-label="Cancelar seleção" title="Cancelar seleção" ${has?"":"disabled"}>✖ Cancelar</button>`;
- $("#selPick").onclick=()=>{tool="select";buildToolbar();toast("Circule o rabisco com o laço para selecionar.")};
+ $("#selPick").onclick=()=>{switchTool("select");buildToolbar();toast("Circule o rabisco com o laço para selecionar.")};
  $("#selCopy").onclick=copySelection;
- $("#selMove").onclick=()=>{moveArmed=true;tool="select";buildToolbar();toast("Agora arraste dentro da caixa laranja para mover.")};
+ $("#selMove").onclick=()=>{if(blockLocked("mover"))return;moveArmed=true;switchTool("select");buildToolbar();toast("Agora arraste dentro da caixa laranja para mover.")};
  $("#selSmaller").onclick=()=>resizeSelectionBy(0.8);
  $("#selBigger").onclick=()=>resizeSelectionBy(1.25);
  $("#selColor").onclick=recolorSelection;
+ $("#selLock").onclick=toggleLockSelection;
  $("#selPaste").onclick=pasteSelection;
  $("#selDelete").onclick=deleteSelection;
  $("#selCancel").onclick=()=>clearSelection();
@@ -1301,14 +1347,14 @@ $("#railExit").onclick=()=>setFullMode(false);
 $("#railBack").onclick=closeEditor;
 $("#railPrev").onclick=()=>goPage(-1);
 $("#railNext").onclick=()=>goPage(1);
-document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.railTool;zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
+document.querySelectorAll("[data-rail-tool]").forEach(b=>b.onclick=()=>{switchTool(b.dataset.railTool);zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
  if(tool==="hand")toast("✋ Mover: arraste a imagem com o dedo, sem riscar.");
  if(tool==="eraser")toast("🧽 Borracha pronta.");});
-$("#railColor").onclick=()=>{const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];if(tool!=="marker"&&tool!=="calli")tool="pen";buildToolbar();syncRail();toast("🎨 Cor da caneta trocada ✓")};
+$("#railColor").onclick=()=>{if(tool!=="marker"&&tool!=="calli")switchTool("pen");const i=COLORS.indexOf(color);color=COLORS[(i+1)%COLORS.length];noteColorSize();buildToolbar();syncRail();toast("🎨 Cor trocada ✓")};
 $("#railZoom").onclick=()=>{if(zoom>=3.9){fitZoom();return}zoomTo(zoom*1.3);toast("Zoom "+Math.round(zoom*100)+"%" +(zoom>1?" — arraste com ✋ Mover ou pinça. ◎ centraliza.":""))};
 $("#railCenter").onclick=()=>centerDoc(true);
-$("#zbHand").onclick=()=>{tool="hand";zoomPan=true;buildToolbar();applyZoom();toast("✋ Arraste com 1 dedo pra todo lado, sem rabiscar")};
-$("#zbPen").onclick=()=>{tool="pen";zoomPan=false;buildToolbar();applyZoom();toast("✏️ Rabiscar no zoom. ✋ Mover volta a arrastar")};
+$("#zbHand").onclick=()=>{switchTool("hand");zoomPan=true;buildToolbar();applyZoom();toast("✋ Arraste com 1 dedo pra todo lado, sem rabiscar")};
+$("#zbPen").onclick=()=>{switchTool("pen");zoomPan=false;buildToolbar();applyZoom();toast("✏️ Rabiscar no zoom. ✋ Mover volta a arrastar")};
 $("#zbCenter").onclick=()=>centerDoc(true);
 $("#zbFit").onclick=()=>fitZoom(true);
 (()=>{const vp=$("#viewport");let bg=null;
@@ -1455,7 +1501,7 @@ function finishDrawing(st,name){
  if(st.t==="eraserMarker"){
   const arr=sheetStrokes(name);arr.splice(arr.indexOf(st),1);
   const radius=Math.max(24,(st.w||48)/2+18);
-  const victims=arr.filter(x=>x.t==="marker"&&strokeNearPath(x,st.pts,radius));
+  const victims=arr.filter(x=>x.t==="marker"&&!x.locked&&strokeNearPath(x,st.pts,radius));
   for(const v of victims)arr.splice(arr.indexOf(v),1);
   redrawInk(name);
   if(victims.length){scheduleSave();toast("🖍️ Apaguei só o marca-texto ("+victims.length+" traço(s)). A caneta ficou. Desfazer volta atrás.")}
@@ -1464,12 +1510,12 @@ function finishDrawing(st,name){
  }
  if(st.t==="eraser"){
   const arr=sheetStrokes(name),bb=strokeBBox(st);
-  const tapes=arr.filter(x=>x!==st&&x.t==="tape"&&rectsHit(strokeBBox(x),bb));
+  const tapes=arr.filter(x=>x!==st&&x.t==="tape"&&!x.locked&&rectsHit(strokeBBox(x),bb));
   if(tapes.length){for(const t of tapes)arr.splice(arr.indexOf(t),1);redrawInk(name);scheduleSave();toast("🩹 Fita apagada ✓");return}
  }
  if(isScribbleErase(st)){
   const arr=sheetStrokes(name),bb=strokeBBox(st);
-  const victims=arr.filter(x=>x!==st&&rectsHit(strokeBBox(x),bb));
+  const victims=arr.filter(x=>x!==st&&!x.locked&&rectsHit(strokeBBox(x),bb));
   arr.splice(arr.indexOf(st),1);
   if(victims.length){for(const v of victims)arr.splice(arr.indexOf(v),1);redrawInk(name);scheduleSave();toast("🧹 Riscou e apagou "+victims.length+" rabisco(s). Desfazer volta atrás.");return}
   redrawInk(name);toast("Risco de apagar: passe o zigue-zague por cima do que quer apagar.");return;
@@ -1497,7 +1543,7 @@ for(const name of ["main","scratch"]){
    const _pts=[...pointers.values()];
    const _c=pos({clientX:(_pts[0].x+_pts[1].x)/2,clientY:(_pts[0].y+_pts[1].y)/2},canvas);
    const _r=selection&&selection.rect;
-   if(tool==="select"&&selection&&selection.sheet===name&&_c[0]>=_r.x1-90&&_c[0]<=_r.x2+90&&_c[1]>=_r.y1-90&&_c[1]<=_r.y2+90){
+   if(tool==="select"&&selection&&selection.sheet===name&&!selLocked()&&_c[0]>=_r.x1-90&&_c[0]<=_r.x2+90&&_c[1]>=_r.y1-90&&_c[1]<=_r.y2+90){
     if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null}
     const undoPushed=!(selDrag&&(selDrag.mode==="move"||selDrag.mode==="resize"));
     if(undoPushed)pushUndo();
@@ -1506,6 +1552,7 @@ for(const name of ["main","scratch"]){
       anchor:[(_r.x1+_r.x2)/2,(_r.y1+_r.y2)/2],moved:false,undoPushed};
     selDrag=null;tempRect=null;pinch=null;panning=null;gestureLock=true;redrawInk(name);return;
    }
+   if(pinchOff)return;
    if(selDrag){if(selDrag.mode==="move"||selDrag.mode==="resize")restoreState(undoStack.pop());selDrag=null;tempRect=null;redrawInk(name)}
    if(drawing){const arr=sheetStrokes(name);arr.splice(arr.indexOf(drawing),1);drawing=null;redrawInk(name)}
    panning=null;document.body.classList.remove("panning");gestureLock=true;$("#editor").classList.add("zooming");
@@ -1524,11 +1571,13 @@ for(const name of ["main","scratch"]){
   }
   if(tool==="select"){
    const hh=selection&&selection.sheet===name?hitHandle(p,selection.rect):null;
+   if(hh&&selLocked()){blockLocked("mudar o tamanho");return}
    if(hh){
     pushUndo();
     selDrag={mode:"resize",anchor:hh.anchor,orig:JSON.parse(JSON.stringify(selection.strokes)),
       startDist:Math.max(1,Math.hypot(p[0]-hh.anchor[0],p[1]-hh.anchor[1])),moved:false};
    }else if(selection&&selection.sheet===name&&p[0]>=selection.rect.x1&&p[0]<=selection.rect.x2&&p[1]>=selection.rect.y1&&p[1]<=selection.rect.y2){
+    if(selLocked()){blockLocked("mover");return}
     pushUndo();selDrag={mode:"move",last:p,moved:false};
    }else{
     selection=null;moveArmed=false;updateSelBar();
@@ -1542,7 +1591,7 @@ for(const name of ["main","scratch"]){
    return;
   }
   if(tool==="eraser"&&!eraserOnlyMarker){
-   const tapeHit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
+   const tapeHit=[...sheetStrokes(name)].reverse().find(st=>st.t==="tape"&&!st.locked&&(()=>{const b=strokeBBox(st);return p[0]>=b.x1&&p[0]<=b.x2&&p[1]>=b.y1&&p[1]<=b.y2})());
    if(tapeHit){pushUndo();const arr=sheetStrokes(name);arr.splice(arr.indexOf(tapeHit),1);redrawInk(name);scheduleSave();toast("🩹 Fita apagada ✓ Desfazer volta atrás.");return}
   }
   pushUndo();
@@ -1554,6 +1603,7 @@ for(const name of ["main","scratch"]){
  });
  canvas.addEventListener("pointermove",e=>{
   if(!pointers.has(e.pointerId))return;
+  if(pinchOff&&pointers.size>1&&[...pointers.keys()][0]!==e.pointerId)return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(selPinch&&pointers.size===2&&selection){
    const pts=[...pointers.values()];
@@ -1614,7 +1664,7 @@ for(const name of ["main","scratch"]){
   if(pointers.size===0)gestureLock=false;
   if(panning&&pointers.size===0){const pan=panning;panning=null;document.body.classList.remove("panning");$("#editor").classList.remove("panningDoc");
    if((pan.moved||0)<12&&Date.now()-pan.t<350){const now=Date.now();
-    if(lastHandTap&&now-lastHandTap.t<420&&Math.hypot(e.clientX-lastHandTap.x,e.clientY-lastHandTap.y)<56){lastHandTap=null;
+    if(!pinchOff&&lastHandTap&&now-lastHandTap.t<420&&Math.hypot(e.clientX-lastHandTap.x,e.clientY-lastHandTap.y)<56){lastHandTap=null;
      if(zoom>1.05){fitZoom(false);toast("🔎 Ajustado à tela")}else{zoomTo(2,e.clientX,e.clientY);toast("🔎 Zoom no ponto tocado — arraste com ✋ ou pinça")}}
     else lastHandTap={t:now,x:e.clientX,y:e.clientY}}else lastHandTap=null}
   if(selDrag&&pointers.size===0){
@@ -1649,9 +1699,9 @@ function doUndo(){if(!undoStack.length){toast("Nada para desfazer");return}
 function doRedo(){if(!redoStack.length){toast("Nada para refazer");return}
  undoStack.push(JSON.stringify({s:cur.strokes,r:cur.scratch}));restoreState(redoStack.pop())}
 $("#btnClearScratch").onclick=async()=>{
- if(!cur.scratch.length){toast("Rascunho já está limpo");return}
- if(await askConfirm("Apagar o rascunho?","Só o rascunho/cálculos. A questão e os rabiscos nela ficam.")){
-  pushUndo();cur.scratch=[];redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
+ if(!cur.scratch.some(st=>!st.locked)){toast(cur.scratch.length?"Rascunho só tem objeto travado 🔒 Destrave para apagar.":"Rascunho já está limpo");return}
+ if(await askConfirm("Apagar o rascunho?","Só o rascunho/cálculos. A questão e os rabiscos nela ficam. Objeto travado 🔒 fica.")){
+  pushUndo();cur.scratch=cur.scratch.filter(st=>st.locked);redrawInk("scratch");scheduleSave();toast("Rascunho apagado")}};
 
 /* ---------------- Toolbar ---------------- */
 const TOOLS=[["pen","✏️","Caneta"],["calli","✒️","Caligrafia"],["select","⬚","Selecionar"],["marker","🖍️","Marca-texto"],["eraser","🧽","Borracha"],["line","📏","Linha"],["tape","🩹","Fita revelar"],["text","🔤","Texto"],["hand","✋","Mover imagem"]];
@@ -1688,19 +1738,19 @@ function buildToolbar(){
    +`</span><input type="color" id="customColor" value="${/^#[0-9a-f]{6}$/i.test(color)?color:"#dc2626"}" title="Outra cor — ao escolher, ela fica salva em Minhas cores"><span class="tsep"></span>`
    +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
  }
- document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;zoomPan=(tool==="hand");buildToolbar();applyZoom();
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{switchTool(b.dataset.tool);zoomPan=(tool==="hand");buildToolbar();applyZoom();
   if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
   if(tool==="hand")toast("✋ Mover imagem: arraste com o dedo para mover a página ampliada, sem riscar.");
   if(tool==="eraser")toast(eraserOnlyMarker?"🖍️ Borracha só do marca-texto: passe por cima do destaque, a caneta fica.":"🧽 Borracha "+ERASER_SIZES[eraserIdx][1].toLowerCase()+". Use ➖ Diminuir e ➕ Aumentar embaixo para mudar o tamanho.");
-  if(tool==="calli")toast("✒️ Caneta caligrafia: traço grosso e fino igual pena de verdade — ótima para título bonito.");
+  if(tool==="calli")toast("✒️ Caligrafia pronta com a cor e espessura dela — a caneta normal guarda as dela. Ótima para título bonito.");
   if(tool==="tape")toast("🩹 Fita corretiva: arraste sobre a resposta para cobrir. Depois toque na fita para revelar/esconder.")});
  updateSelBar();syncRail();
- document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;if(tool!=="calli")tool="pen";zoomPan=false;buildToolbar();applyZoom()});
- document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{color=b.dataset.markerColor;tool="marker";zoomPan=false;buildToolbar();applyZoom();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
- document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;buildToolbar()});
- document.querySelectorAll("[data-saved-color]").forEach(b=>b.onclick=()=>{color=b.dataset.savedColor;if(tool!=="calli")tool="pen";zoomPan=false;buildToolbar();applyZoom();toast("🎨 Minha cor salva pronta para escrever ✓")});
+ document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{if(tool!=="calli")switchTool("pen");color=b.dataset.color;noteColorSize();zoomPan=false;buildToolbar();applyZoom()});
+ document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{switchTool("marker");color=b.dataset.markerColor;zoomPan=false;buildToolbar();applyZoom();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
+ document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;noteColorSize();buildToolbar()});
+ document.querySelectorAll("[data-saved-color]").forEach(b=>b.onclick=()=>{if(tool!=="calli")switchTool("pen");color=b.dataset.savedColor;noteColorSize();zoomPan=false;buildToolbar();applyZoom();toast("🎨 Minha cor salva pronta para escrever ✓")});
  const csc=$("#clearSavedColors");if(csc)csc.onclick=async()=>{if(await askConfirm("Apagar minhas cores?","Apaga só a paleta de cores salvas. Os rabiscos já feitos não mudam.","Sim, apagar cores")){try{localStorage.removeItem("jardel-notes-saved-colors")}catch(e){}buildToolbar();toast("🎨 Cores salvas apagadas")}};
- const cc=$("#customColor");if(cc){cc.oninput=e=>{color=e.target.value};cc.onchange=e=>{color=e.target.value;if(tool!=="calli")tool="pen";zoomPan=false;addSavedColor(color);buildToolbar();applyZoom();toast("🎨 Cor salva em Minhas cores ✓ Da próxima vez é só tocar nela.")}}
+ const cc=$("#customColor");if(cc){cc.oninput=e=>{color=e.target.value};cc.onchange=e=>{if(tool!=="calli")switchTool("pen");color=e.target.value;noteColorSize();zoomPan=false;addSavedColor(color);buildToolbar();applyZoom();toast("🎨 Cor salva em Minhas cores ✓ Da próxima vez é só tocar nela.")}}
  const setEraser=d=>{eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,eraserIdx+d));
   localStorage.setItem("jardel-notes-eraser",String(eraserIdx));buildToolbar();
   toast("🧽 Borracha: "+ERASER_SIZES[eraserIdx][1])};
@@ -1755,6 +1805,7 @@ function moreMenu(){
  <button class="menuitem" id="mPdf">📕 Baixar PDF<small>esta página, um intervalo (ex.: 2-4, 6) ou o caderno todo — leve, normal ou alta</small></button>
  <button class="menuitem" id="mNight">${nightMode?"☀️ Leitura noturna: ligada":"🌙 Leitura noturna"}<small>${nightMode?"toque para voltar ao claro":"inverte a folha na tela para estudar no escuro; o PDF continua normal"}</small></button>
  <button class="menuitem" id="mKeys">⌨️ Atalhos de teclado<small>para tablet/computador com teclado: trocar ferramenta, página e zoom sem tocar</small></button>
+ <button class="menuitem" id="mPinch">${pinchOff?"🤏 Zoom de pinça: desligado":"🤏 Desligar zoom de pinça"}<small>${pinchOff?"toque para voltar a ampliar com pinça e duplo toque":"a palma não amplia sem querer nem cancela o rabisco; zoom continua nos botões ➕ ➖"}</small></button>
  <button class="menuitem" id="mFav">${cur&&cur.fav?"⭐ Desfavoritar esta página":"⭐ Favoritar esta página"}<small>${cur&&cur.fav?"tira a estrela; ela sai das Favoritas":"marca com estrela para achar rápido na tela inicial"}</small></button>
  <button class="menuitem" id="mTags">🏷️ Etiquetas desta página<small>${cur&&pageTags(cur).length?pageTags(cur).map(t=>"#"+esc(t)).join(" "):"ex.: prova, revisão, dúvida — para achar rápido"}</small></button>
  <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
@@ -1789,6 +1840,7 @@ function moreMenu(){
  $("#mPdf").onclick=()=>pdfMenu();
  $("#mNight").onclick=()=>{closeModal();toggleNight()};
  $("#mKeys").onclick=()=>keysMenu();
+ $("#mPinch").onclick=()=>{pinchOff=!pinchOff;try{localStorage.setItem("jardel-notes-pinch-off",pinchOff?"1":"0")}catch(e){}closeModal();toast(pinchOff?"🤏 Zoom de pinça e duplo toque DESLIGADOS: a palma não amplia sem querer. Zoom nos botões ➕ ➖ continua.":"🤏 Zoom de pinça ligado de novo: pinça e duplo toque ampliam.")};
  $("#mPasteSel").onclick=()=>{closeModal();pasteSelection()};
  $("#mFav").onclick=async()=>{cur.fav=!cur.fav;closeModal();await saveNow();toast(cur.fav?"⭐ Página favoritada — fica em ⭐ Favoritas na tela inicial":"Estrela tirada desta página")};
  $("#mTags").onclick=async()=>{closeModal();const v=await askText("🏷️ Etiquetas da página","Escreva separadas por vírgula (ex.: prova, revisão). Para tirar todas, escreva: nenhuma",pageTags(cur).join(", "),"Salvar etiquetas");if(v===null)return;cur.tags=(v.trim().toLowerCase()==="nenhuma")?[]:parseTags(v);await saveNow();toast(cur.tags.length?"🏷️ Etiquetas: "+cur.tags.map(t=>"#"+t).join(" ")+" — filtre na tela inicial":"Etiquetas tiradas desta página")};
@@ -1820,8 +1872,9 @@ function moreMenu(){
   +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
   document.querySelectorAll("[data-move]").forEach(b=>b.onclick=async()=>{cur.nb=b.dataset.move;closeModal();await saveNow();toast("Página movida ✓")})};
  $("#mClearMain").onclick=async()=>{closeModal();if(cur.locked){toast("🔒 Página travada: destrave em ☰ Mais para limpar os rabiscos.");return}
-  if(await askConfirm("Limpar rabiscos?","Apaga só o que você escreveu na questão. O print continua.")){
-   pushUndo();cur.strokes=[];redrawInk("main");scheduleSave()}};
+  const lockedN=cur.strokes.filter(st=>st.locked).length;
+  if(await askConfirm("Limpar rabiscos?","Apaga só o que você escreveu na questão. O print continua."+(lockedN?" Os "+lockedN+" objeto(s) travado(s) 🔒 ficam.":""))){
+   pushUndo();cur.strokes=cur.strokes.filter(st=>st.locked);redrawInk("main");scheduleSave()}};
  $("#mDelete").onclick=async()=>{closeModal();
   if(await askConfirm("Apagar esta página?","Ela sai deste aparelho e não volta.")){
    await dbDel("pages",cur.id);pages=pages.filter(p=>p.id!==cur.id);cur=null;
@@ -1836,11 +1889,11 @@ async function compositeCanvas(targetW,page){
  const c=document.createElement("canvas");c.width=Math.round(W*scale);c.height=Math.round(totalH*scale);
  const x=c.getContext("2d");x.scale(scale,scale);x.fillStyle="#fff";x.fillRect(0,0,W,totalH);
  const keep=cur;cur=pg;await drawBg("main");x.drawImage(sheets.main.bg,0,0);
- for(const s of pg.strokes)drawStroke(x,s);
+ drawStrokes(x,pg.strokes);
  if(pg.scratchOn){const y0=pg.h+70;
   x.fillStyle="#07332f";x.font="800 40px system-ui,Arial";x.fillText("Rascunho / cálculos",24,pg.h+48);
   await drawBg("scratch");x.drawImage(sheets.scratch.bg,0,y0);
-  x.save();x.translate(0,y0);for(const s of pg.scratch)drawStroke(x,s);x.restore()}
+  x.save();x.translate(0,y0);drawStrokes(x,pg.scratch);x.restore()}
  cur=keep;
  return c;
 }
@@ -1975,7 +2028,7 @@ function shortcutAction(key,mod,shift){
   if(k==="s")return"pdf";
   return null;
  }
- const tools={p:"pen",m:"marker",b:"eraser",t:"text",s:"select",h:"hand",l:"line",f:"tape"};
+ const tools={p:"pen",c:"calli",m:"marker",b:"eraser",t:"text",s:"select",h:"hand",l:"line",f:"tape"};
  if(tools[k])return"tool:"+tools[k];
  if(k==="arrowright")return"next";
  if(k==="arrowleft")return"prev";
@@ -1988,7 +2041,7 @@ function shortcutAction(key,mod,shift){
 function keysMenu(){
  modal(`<h3>⌨️ Atalhos de teclado</h3>
  <p>Para tablet ou computador com teclado. No celular, nada muda.</p>
- <p><b>P</b> caneta · <b>M</b> marca-texto · <b>B</b> borracha · <b>T</b> texto<br>
+ <p><b>P</b> caneta · <b>C</b> caligrafia · <b>M</b> marca-texto · <b>B</b> borracha · <b>T</b> texto<br>
  <b>S</b> selecionar · <b>H</b> mover imagem · <b>L</b> linha · <b>F</b> fita revelar</p>
  <p><b>← →</b> página anterior/próxima · <b>+ −</b> zoom · <b>0</b> ajustar à tela<br>
  <b>N</b> leitura noturna liga/desliga</p>
@@ -2007,7 +2060,7 @@ document.addEventListener("keydown",e=>{
  if(!act)return;
  e.preventDefault();
  if(act.startsWith("tool:")){
-  tool=act.slice(5);zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
+  switchTool(act.slice(5));zoomPan=(tool==="hand");buildToolbar();syncRail();applyZoom();
   const found=TOOLS.find(x=>x[0]===tool);
   if(found)toast(found[1]+" "+found[2]+" pronta (teclado)");
  }
@@ -2482,14 +2535,14 @@ const CLEAR_KINDS=[
 ];
 function clearTypeMenu(){
  if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para limpar.");return}
- const counts=CLEAR_KINDS.map(([k,label,sub,test])=>({k,label,sub,n:cur.strokes.filter(test).length}));
+ const counts=CLEAR_KINDS.map(([k,label,sub,test])=>({k,label,sub,n:cur.strokes.filter(st=>!st.locked&&test(st)).length}));
  modal(`<h3>🧹 Limpar por tipo</h3><p>Apaga <b>só um tipo</b> de rabisco desta página. Dá para voltar com <b>Desfazer</b>.</p>`
   +counts.map(c=>`<button class="menuitem" data-clear-kind="${c.k}" ${c.n?"":"disabled style=\"opacity:.45\""}>${c.label} (${c.n})<small>${c.sub}</small></button>`).join("")
   +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
  document.querySelectorAll("[data-clear-kind]").forEach(b=>b.onclick=()=>{
   const kind=CLEAR_KINDS.find(c=>c[0]===b.dataset.clearKind);if(!kind)return;
   const before=cur.strokes.length;
-  pushUndo();cur.strokes=cur.strokes.filter(st=>!kind[3](st));
+  pushUndo();cur.strokes=cur.strokes.filter(st=>st.locked||!kind[3](st));
   closeModal();clearSelection(false);redrawInk("main");scheduleSave();
   toast("🧹 "+kind[1].replace(/^\S+\s/,"")+" apagado(s): "+(before-cur.strokes.length)+" item(ns). Desfazer volta atrás.")});
 }
@@ -3383,7 +3436,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣3️⃣ <b>Novidades v30:</b> <b>☰ Mais → 📥 Importar Markdown</b> transforma texto colado ou arquivo <b>.md</b> em página bonita (<b>#</b> título, <b>-</b> lista, <b>- [ ]</b> tarefa); <b>💻 Bloco de código</b> cola código numerado em caixinha escura; e <b>📕 Baixar PDF</b> agora tem <b>leve</b> (WhatsApp), <b>normal</b> e <b>alta qualidade</b> (imprimir).</p>
  <p>2️⃣4️⃣ <b>Novidades v31:</b> desenhe uma forma fechada com a caneta e toque em <b>☰ Mais → 🎨 Preencher forma fechada</b> para pintar por dentro com a cor atual; <b>📊 Meu estudo</b> mostra seus números (páginas, favoritas, flashcards para revisar) e seu perfil de estudo; e ao <b>mover uma seleção</b>, ela <b>encaixa sozinha</b> no centro e nas margens da folha, com <b>guias verdes</b> mostrando o alinhamento.</p>
  <p>2️⃣5️⃣ <b>Novidades v34:</b> <b>☰ Mais → 📕 Baixar PDF</b> aceita <b>intervalo de páginas</b> (ex.: <b>2-4, 6</b> ou <b>todas</b>) num PDF só; <b>🌙 Leitura noturna</b> inverte a folha na tela para estudar no escuro (o PDF continua normal); e com <b>teclado</b> dá para trocar de ferramenta/página/zoom — veja em <b>☰ Mais → ⌨️ Atalhos de teclado</b>.</p>
- <p>2️⃣6️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣6️⃣ <b>Novidades v36:</b> a <b>✒️ Caligrafia</b> guarda <b>cor e espessura próprias</b> (a caneta normal não muda); selecione um rabisco e toque em <b>🔒 Travar</b> na barra de seleção para ele <b>não mover nem apagar</b> (🔓 destrava); e em <b>☰ Mais → 🤏 Desligar zoom de pinça</b> a palma não amplia sem querer.</p>
+ <p>2️⃣7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3453,7 +3507,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=34;
+const APP_VERSION=36;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
