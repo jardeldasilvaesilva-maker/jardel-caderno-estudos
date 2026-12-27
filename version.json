@@ -1,5 +1,8 @@
 {
-  "version": "jardelnotes-37",
-  "apkVersionCode": 150,
-  "apkUrl": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/Jardel-Notes.apk"
+  "version": "jardelnotes-38",
+  "apkVersionCode": 0,
+  "apkUrl": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/Jardel-Notes.apk",
+  "notes": [
+    "Atualizacao automatica: o app avisa sozinho quando tem versao nova e atualiza num toque, sem cacar link. Dados ficam."
+  ]
 }
