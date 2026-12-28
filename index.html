@@ -255,6 +255,9 @@ h2.sec{font-size:24px;letter-spacing:-.02em;margin-top:26px}
 .stickykinds{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .stickykind{border:2px solid var(--line);background:#fff;border-radius:999px;padding:11px 16px;font-weight:900;font-size:15px;cursor:pointer}
 .stickykind.sel{background:#0a4f47;color:#fff;border-color:#0a4f47}
+.stickergrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.stickerbtn{border:2px solid var(--line);background:#fff;border-radius:16px;padding:10px 4px;font-weight:800;font-size:13px;cursor:pointer;color:var(--ink)}
+.stickerbtn span{display:block;font-size:34px;line-height:1.15}
 .nb .foldertag{display:block;font-size:12px;opacity:.92;margin-top:2px}
 #pomoChip{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:90;background:rgba(10,79,71,.94);color:#fff;border:0;border-radius:999px;padding:12px 16px;font-size:17px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.28)}
 #pomoChip.break{background:#b45309}
@@ -519,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 27/12/2026 — Jardel Notes v38 — 🔒 proteção dos dados salvos neste aparelho</div>
+    <div class="ver">Atualizado em 28/12/2026 — Jardel Notes v39 — 🏷️ adesivos de estudo, 🎧 velocidade do áudio e margem no PDF</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1810,6 +1813,7 @@ function moreMenu(){
  <button class="menuitem" id="mTags">🏷️ Etiquetas desta página<small>${cur&&pageTags(cur).length?pageTags(cur).map(t=>"#"+esc(t)).join(" "):"ex.: prova, revisão, dúvida — para achar rápido"}</small></button>
  <button class="menuitem" id="mOutline">📑 Sumário do caderno<small>lista das páginas para pular direto para uma</small></button>
  <button class="menuitem" id="mSticky">📌 Nota adesiva<small>lembrete, lista ou tarefas colados na página — dá para mover com Selecionar</small></button>
+ <button class="menuitem" id="mSticker">🏷️ Adesivos de estudo<small>estrela, certo, atenção, seta… cole na página e mova com Selecionar</small></button>
  <button class="menuitem" id="mLock">${cur&&cur.locked?"🔓 Destravar página":"🔒 Travar página"}<small>${cur&&cur.locked?"volta a poder rabiscar e apagar":"ninguém rabisca nem apaga sem querer; zoom e leitura continuam"}</small></button>
  <button class="menuitem" id="mGraph">📈 Gráfico de função<small>digite f(x) = x^2 - 2x + 1 e o gráfico desenha na página</small></button>
  <button class="menuitem" id="mEq">🔢 Resolver equação<small>digite 2x + 3 = 11 ou x^2 - 5x + 6 = 0 e veja o passo a passo na página</small></button>
@@ -1847,6 +1851,7 @@ function moreMenu(){
  $("#mOutline").onclick=()=>outlineMenu();
  $("#mLock").onclick=async()=>{cur.locked=!cur.locked;closeModal();clearSelection();await saveNow();toast(cur.locked?"🔒 Página travada: rabisco e borracha não mudam nada.":"🔓 Página destravada: pode rabiscar de novo.")};
  $("#mSticky").onclick=()=>stickyMenu();
+ $("#mSticker").onclick=()=>stickerMenu();
  $("#mCalc").onclick=()=>calcMenu();
  $("#mEq").onclick=()=>eqMenu();
  $("#mTable").onclick=()=>tableMenu();
@@ -1950,6 +1955,7 @@ function pdfMenu(){
  modal(`<h3>📕 Baixar PDF</h3>
  <p>Quais páginas? Deixe <b>vazio</b> para só esta (página ${idx+1} de ${list.length}), escreva um <b>intervalo</b> ou <b>todas</b>.</p>
  <input id="pdfRange" type="text" inputmode="text" autocomplete="off" placeholder="Ex.: 2-4, 6  ou  todas" aria-label="Páginas do PDF">
+ <label class="menuitem" style="cursor:pointer"><input type="checkbox" id="pdfMargin" style="width:22px;height:22px;vertical-align:-5px"> 📄 Margem branca para imprimir<small>encolhe um pouco a página no PDF para a impressora não cortar as bordas</small></label>
  <p style="margin:8px 2px 0">Depois escolha o tamanho do arquivo — o conteúdo é o mesmo, muda só peso e nitidez.</p>
  <button class="menuitem" id="pdfLight">🪶 Leve<small>arquivo menor, ideal para enviar no WhatsApp/e-mail</small></button>
  <button class="menuitem" id="pdfNormal">📕 Normal<small>equilíbrio entre peso e nitidez (o de sempre)</small></button>
@@ -1958,13 +1964,13 @@ function pdfMenu(){
  const go=size=>{
   const inp=$("#pdfRange"),chk=parsePageRange(inp.value,list.length,idx);
   if(chk.error){inp.classList.add("invalid");toast("⚠️ "+chk.error);inp.focus();return}
-  closeModal();downloadPdf(size,chk.pages);
+  const margin=!!($("#pdfMargin")&&$("#pdfMargin").checked);closeModal();downloadPdf(size,chk.pages,margin);
  };
  $("#pdfLight").onclick=()=>go("leve");
  $("#pdfNormal").onclick=()=>go("normal");
  $("#pdfHigh").onclick=()=>go("alta");
 }
-async function downloadPdf(size,pageIdxs){
+async function downloadPdf(size,pageIdxs,margin){
  const conf={leve:[550,0.62,"-leve"],normal:[W,0.88,""],alta:[1650,0.92,"-alta"]}[size]||[W,0.88,""];
  const list=navPages();
  const idxs=(pageIdxs&&pageIdxs.length?pageIdxs:[Math.max(0,list.findIndex(p=>cur&&p.id===cur.id))]).filter(i=>list[i]);
@@ -1993,7 +1999,8 @@ async function downloadPdf(size,pageIdxs){
   offsets[imgObj]=len;
   push(enc(imgObj+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+r.w+" /Height "+r.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+r.bytes.length+" >>\nstream\n"));
   push(r.bytes);push(enc("\nendstream\nendobj\n"));
-  const content="q "+pw+" 0 0 "+r.ph+" 0 0 cm /Im0 Do Q";
+  const lay=pdfLayout(pw,r.ph,margin);
+  const content="q "+lay.w+" 0 0 "+lay.h+" "+lay.x+" "+lay.y+" cm /Im0 Do Q";
   obj(contObj,enc("<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream"));
  });
  const totalObjs=2+rendered.length*3,xref=len;
@@ -2076,6 +2083,46 @@ document.addEventListener("keydown",e=>{
 });
 
 
+
+/* ---------------- v39: adesivos de estudo, velocidade do áudio, margem no PDF ----------------
+   Base: Goodnotes (Elements/adesivos na página) e Notability dez/2026
+   (velocidades 0,7x/1,25x da gravação e margem ao exportar PDF) — aqui sem
+   internet, sem custo quando não usa e sem mexer no original. */
+const STICKERS=[["⭐","Importante"],["✅","Certo"],["❌","Errado"],["⚠️","Atenção"],["❓","Dúvida"],["💡","Ideia"],["🔥","Cai na prova"],["📌","Fixar"],["➡️","Olhar aqui"],["🧠","Memorizar"],["💊","Remédio"],["🩺","Clínica"],["📚","Revisar"],["🏆","Consegui"],["⏰","Prazo"],["❤️","Favorito"]];
+function stickerStroke(emoji,n){
+ const col=n%5,row=Math.floor(n/5)%6;
+ return {t:"text",c:"#1e293b",size:96,pts:[[70+col*200,190+row*190]],text:emoji,sticker:true};
+}
+function stickerMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar adesivo.");return}
+ modal(`<h3>🏷️ Adesivos de estudo</h3><p>Toque num adesivo para colar na página. Depois arraste e aumente com <b>⬚ Selecionar</b>; para tirar, selecione e apague.</p>
+ <div class="stickergrid">${STICKERS.map(([e,n])=>`<button class="stickerbtn" data-sticker="${e}"><span>${e}</span>${n}</button>`).join("")}</div>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ document.querySelectorAll("[data-sticker]").forEach(b=>b.onclick=()=>{
+  const n=(cur.strokes||[]).filter(st=>st.sticker).length;
+  pushUndo();const st=stickerStroke(b.dataset.sticker,n);
+  cur.strokes.push(st);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",[st]);
+  toast(b.dataset.sticker+" Adesivo colado ✓ Arraste a caixa laranja para o lugar certo.");
+ });
+}
+const AUDIO_RATES=[0.7,1,1.25,1.5];
+let audioRate=1;
+try{const r=parseFloat(localStorage.getItem("jardel-notes-audio-rate"));if(AUDIO_RATES.includes(r))audioRate=r}catch(e){}
+function setAudioRate(r){
+ if(!AUDIO_RATES.includes(r))return audioRate;
+ audioRate=r;
+ try{localStorage.setItem("jardel-notes-audio-rate",String(r))}catch(e){}
+ if(typeof audioPlayer!=="undefined"&&audioPlayer){audioPlayer.playbackRate=r;try{audioPlayer.preservesPitch=true}catch(e){}}
+ toast("🎧 Áudio da aula em "+String(r).replace(".",",")+"x"+(r<1?" — devagar, para pegar cada palavra.":r>1?" — revisão rápida.":" — velocidade normal."));
+ return audioRate;
+}
+function pdfLayout(pw,ph,margin){
+ if(!margin)return{x:0,y:0,w:pw,h:ph};
+ const w=Math.round(pw*0.92*100)/100,h=Math.round(ph*0.92*100)/100;
+ return{x:Math.round((pw-w)/2*100)/100,y:Math.round((ph-h)/2*100)/100,w,h};
+}
+
 /* ---------------- v15: folha, leitura/laser, áudio, flashcards, Pomodoro ---------------- */
 function sheetMenu(){
  const kinds=[["pautado","📝 Pautada"],["quadriculado","▦ Quadriculada"],["pontilhado","⠿ Pontilhada"],["cornell","🗂️ Cornell"],["liso","⬜ Lisa"]];
@@ -2115,6 +2162,8 @@ function audioMenu(){
  ${has&&cur.audio.transcript?`<div class="transcriptbox"><b>📝 Transcrição:</b><br>${esc(cur.audio.transcript)}</div><button class="menuitem" id="auCopyTr">📋 Copiar transcrição<small>ela também entra na busca da tela inicial</small></button>`:""}
  ${has&&!audioRec?`<button class="menuitem" id="auPlay">▶️ Ouvir do começo</button>
   <button class="menuitem" id="auPause">⏸️ Pausar</button>
+  <p style="margin:10px 2px 4px"><b>🎧 Velocidade:</b> devagar para pegar cada palavra, rápido para revisar.</p>
+  <div class="stickykinds">${AUDIO_RATES.map(r=>`<button class="stickykind ${r===audioRate?"sel":""}" data-aurate="${r}">${String(r).replace(".",",")}x</button>`).join("")}</div>
   ${marks.length?marks.map((st,i)=>`<button class="audiomark" data-aumark="${st.at}"><span>✏️ Rabisco ${i+1}</span><b>${fmtClock(st.at)}</b></button>`).join(""):"<p>Nenhum rabisco com momento ainda. Grave e anote ao mesmo tempo.</p>"}
   <button class="menuitem" id="auDel">🗑️ Apagar áudio desta página</button>`:""}
  <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
@@ -2123,6 +2172,7 @@ function audioMenu(){
  const play=$("#auPlay");if(play)play.onclick=()=>playAudioAt(0);
  const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();toast("⏸️ Áudio pausado")};
  document.querySelectorAll("[data-aumark]").forEach(b=>b.onclick=()=>playAudioAt(parseFloat(b.dataset.aumark)));
+ document.querySelectorAll("[data-aurate]").forEach(b=>b.onclick=()=>{setAudioRate(parseFloat(b.dataset.aurate));audioMenu()});
  const ctr=$("#auCopyTr");if(ctr)ctr.onclick=async()=>{try{await navigator.clipboard.writeText(cur.audio.transcript||"");toast("📋 Transcrição copiada ✓")}catch(e){toast("Não consegui copiar aqui. Segure o texto da transcrição para copiar.")}};
  const del=$("#auDel");if(del)del.onclick=async()=>{closeModal();if(await askConfirm("Apagar o áudio?","Só o áudio desta página. Rabiscos e documento ficam.")){cur.audio=null;await saveNow(true);toast("Áudio apagado")}};
 }
@@ -2164,6 +2214,7 @@ function playAudioAt(sec){
  if(!cur.audio||!cur.audio.data){toast("Nenhum áudio nesta página ainda.");return}
  if(!audioPlayer)audioPlayer=new Audio();
  if(audioPlayer.src!==cur.audio.data)audioPlayer.src=cur.audio.data;
+ audioPlayer.playbackRate=audioRate;try{audioPlayer.preservesPitch=true}catch(e){}
  audioPlayer.currentTime=Math.max(0,sec||0);
  audioPlayer.play().then(()=>toast("▶️ Ouvindo a partir de "+fmtClock(sec))).catch(()=>toast("Não consegui tocar o áudio agora."));
 }
@@ -3437,7 +3488,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣4️⃣ <b>Novidades v31:</b> desenhe uma forma fechada com a caneta e toque em <b>☰ Mais → 🎨 Preencher forma fechada</b> para pintar por dentro com a cor atual; <b>📊 Meu estudo</b> mostra seus números (páginas, favoritas, flashcards para revisar) e seu perfil de estudo; e ao <b>mover uma seleção</b>, ela <b>encaixa sozinha</b> no centro e nas margens da folha, com <b>guias verdes</b> mostrando o alinhamento.</p>
  <p>2️⃣5️⃣ <b>Novidades v34:</b> <b>☰ Mais → 📕 Baixar PDF</b> aceita <b>intervalo de páginas</b> (ex.: <b>2-4, 6</b> ou <b>todas</b>) num PDF só; <b>🌙 Leitura noturna</b> inverte a folha na tela para estudar no escuro (o PDF continua normal); e com <b>teclado</b> dá para trocar de ferramenta/página/zoom — veja em <b>☰ Mais → ⌨️ Atalhos de teclado</b>.</p>
  <p>2️⃣6️⃣ <b>Novidades v36:</b> a <b>✒️ Caligrafia</b> guarda <b>cor e espessura próprias</b> (a caneta normal não muda); selecione um rabisco e toque em <b>🔒 Travar</b> na barra de seleção para ele <b>não mover nem apagar</b> (🔓 destrava); e em <b>☰ Mais → 🤏 Desligar zoom de pinça</b> a palma não amplia sem querer.</p>
- <p>2️⃣7️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
+ <p>2️⃣8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3507,7 +3559,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=38;
+const APP_VERSION=39;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
