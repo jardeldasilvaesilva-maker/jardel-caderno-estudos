@@ -522,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 28/12/2026 — Jardel Notes v39 — 🏷️ adesivos de estudo, 🎧 velocidade do áudio e margem no PDF</div>
+    <div class="ver">Atualizado em 29/12/2026 — Jardel Notes v40 — 🔺 folhas isométrica/musical, 💧 marca d'água e ⏪ áudio 10s</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -864,6 +864,8 @@ function newPageMenu(){
  <button class="menuitem" id="npGrid">▦ Folha quadriculada<small>boa para matemática</small></button>
  <button class="menuitem" id="npDots">⠿ Folha pontilhada<small>boa para desenho e esquema</small></button>
  <button class="menuitem" id="npCornell">🗂️ Folha Cornell<small>anotações + palavras-chave + resumo</small></button>
+ <button class="menuitem" id="npIso">🔺 Folha isométrica<small>triângulos para desenho 3D, geometria e esquema</small></button>
+ <button class="menuitem" id="npMusic">🎼 Folha musical<small>pautas de 5 linhas para música</small></button>
  <button class="menuitem" id="npBlank">⬜ Folha lisa</button>
  <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
  $("#npGallery").onclick=()=>{closeModal();$("#fileGallery").click()};
@@ -878,6 +880,8 @@ function newPageMenu(){
  $("#npGrid").onclick=()=>{closeModal();createBlankPage("quadriculado")};
  $("#npDots").onclick=()=>{closeModal();createBlankPage("pontilhado")};
  $("#npCornell").onclick=()=>{closeModal();createBlankPage("cornell")};
+ $("#npIso").onclick=()=>{closeModal();createBlankPage("isometrico")};
+ $("#npMusic").onclick=()=>{closeModal();createBlankPage("musical")};
  $("#npBlank").onclick=()=>{closeModal();createBlankPage("liso")};
 }
 $("#btnNewPage").onclick=newPageMenu;
@@ -1009,6 +1013,12 @@ async function drawBg(name){
   for(let gx=0;gx<=W;gx+=55){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,c.height);x.stroke()}
   for(let gy=0;gy<=c.height;gy+=55){x.beginPath();x.moveTo(0,gy);x.lineTo(W,gy);x.stroke()}}
  if(kind==="pontilhado"){x.fillStyle="#aebfd0";for(let gx=45;gx<W;gx+=55)for(let gy=45;gy<c.height;gy+=55){x.beginPath();x.arc(gx,gy,4,0,7);x.fill()}}
+ if(kind==="isometrico"){x.strokeStyle="#d7e3ee";x.lineWidth=2;
+  for(const ln of isoLines(W,c.height)){x.beginPath();x.moveTo(ln[0],ln[1]);x.lineTo(ln[2],ln[3]);x.stroke()}}
+ if(kind==="musical"){x.strokeStyle="#9db8cc";x.lineWidth=2;
+  for(const y of musicStaffYs(c.height)){x.beginPath();x.moveTo(60,y);x.lineTo(W-40,y);x.stroke()}
+  x.strokeStyle="#0b6e5d";x.lineWidth=4;
+  for(let top=90;top+88<c.height;top+=190){x.beginPath();x.moveTo(60,top);x.lineTo(60,top+88);x.stroke()}}
  if(kind==="cornell"){
   x.strokeStyle="#bcd3e8";x.lineWidth=2;
   for(let y=120;y<c.height-230;y+=64){x.beginPath();x.moveTo(330,y);x.lineTo(W,y);x.stroke()}
@@ -1806,6 +1816,7 @@ function moreMenu(){
  <button class="menuitem" id="mShare">↗ Compartilhar imagem<small>mandar a página pronta (questão + rabiscos + rascunho)</small></button>
  <button class="menuitem" id="mPng">🖼️ Baixar imagem (PNG)</button>
  <button class="menuitem" id="mPdf">📕 Baixar PDF<small>esta página, um intervalo (ex.: 2-4, 6) ou o caderno todo — leve, normal ou alta</small></button>
+ <button class="menuitem" id="mWatermark">💧 Marca d'água ao enviar<small>${watermarkText()?"ligada: \""+esc(watermarkText())+"\" — só no PDF/PNG enviado":"desligada — seu nome/texto no PDF e na imagem que você mandar"}</small></button>
  <button class="menuitem" id="mNight">${nightMode?"☀️ Leitura noturna: ligada":"🌙 Leitura noturna"}<small>${nightMode?"toque para voltar ao claro":"inverte a folha na tela para estudar no escuro; o PDF continua normal"}</small></button>
  <button class="menuitem" id="mKeys">⌨️ Atalhos de teclado<small>para tablet/computador com teclado: trocar ferramenta, página e zoom sem tocar</small></button>
  <button class="menuitem" id="mPinch">${pinchOff?"🤏 Zoom de pinça: desligado":"🤏 Desligar zoom de pinça"}<small>${pinchOff?"toque para voltar a ampliar com pinça e duplo toque":"a palma não amplia sem querer nem cancela o rabisco; zoom continua nos botões ➕ ➖"}</small></button>
@@ -1831,7 +1842,7 @@ function moreMenu(){
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
  <button class="menuitem" id="mRead">📖 Modo leitura / apresentação<small>sem ferramentas, com laser</small></button>
- <button class="menuitem" id="mSheet">📄 Trocar tipo de folha<small>pautada, quadriculada, pontilhada, Cornell…</small></button>
+ <button class="menuitem" id="mSheet">📄 Trocar tipo de folha<small>pautada, quadriculada, pontilhada, Cornell, isométrica, musical…</small></button>
  <button class="menuitem" id="mPasteSel">📌 Colar rabisco copiado<small>cola nesta página o que você copiou</small></button>
  <button class="menuitem" id="mDup">📄 Duplicar página</button>
  <button class="menuitem" id="mMove">📚 Mover para outro caderno</button>
@@ -1842,6 +1853,7 @@ function moreMenu(){
  $("#mShare").onclick=()=>{closeModal();sharePage()};
  $("#mPng").onclick=()=>{closeModal();downloadPng()};
  $("#mPdf").onclick=()=>pdfMenu();
+ $("#mWatermark").onclick=()=>watermarkMenu();
  $("#mNight").onclick=()=>{closeModal();toggleNight()};
  $("#mKeys").onclick=()=>keysMenu();
  $("#mPinch").onclick=()=>{pinchOff=!pinchOff;try{localStorage.setItem("jardel-notes-pinch-off",pinchOff?"1":"0")}catch(e){}closeModal();toast(pinchOff?"🤏 Zoom de pinça e duplo toque DESLIGADOS: a palma não amplia sem querer. Zoom nos botões ➕ ➖ continua.":"🤏 Zoom de pinça ligado de novo: pinça e duplo toque ampliam.")};
@@ -1899,6 +1911,7 @@ async function compositeCanvas(targetW,page){
   x.fillStyle="#07332f";x.font="800 40px system-ui,Arial";x.fillText("Rascunho / cálculos",24,pg.h+48);
   await drawBg("scratch");x.drawImage(sheets.scratch.bg,0,y0);
   x.save();x.translate(0,y0);drawStrokes(x,pg.scratch);x.restore()}
+ drawWatermark(x,totalH);
  cur=keep;
  return c;
 }
@@ -2084,6 +2097,69 @@ document.addEventListener("keydown",e=>{
 
 
 
+
+/* ---------------- v40: folhas isométrica/musical, marca d'água, áudio ±10s ----------------
+   Base: comparativos dez/2026 de cadernos (Kallio/Notein: folhas isométrica e
+   pauta musical, marca d'água ao exportar, pular no áudio) — aqui sem custo
+   quando não usa: marca desligada por padrão e só na exportação. */
+function isoLines(w,h){
+ const step=55,slope=0.57735,out=[];
+ for(let x=0;x<=w;x+=step)out.push([x,0,x,h]);
+ for(let k=-h;k<w+h;k+=step){
+  out.push([k,0,k+h/slope,h]);       // descendo p/ direita (30°)
+  out.push([k+h/slope,0,k,h]);       // descendo p/ esquerda (30°)
+ }
+ return out;
+}
+function musicStaffYs(h){
+ const ys=[];
+ for(let top=90;top+88<h;top+=190)for(let i=0;i<5;i++)ys.push(top+i*22);
+ return ys;
+}
+function cleanWatermark(v){
+ return String(v||"").replace(/\s+/g," ").trim().slice(0,40);
+}
+function watermarkText(){
+ try{return cleanWatermark(localStorage.getItem("jardel-notes-watermark")||"")}catch(e){return ""}
+}
+function drawWatermark(x,totalH){
+ const t=watermarkText();if(!t)return;
+ x.save();
+ x.translate(W/2,totalH/2);x.rotate(-0.42);
+ x.font="800 72px system-ui,Arial";x.textAlign="center";
+ x.fillStyle="rgba(10,79,71,0.13)";
+ const stepY=340;
+ for(let y=-totalH;y<=totalH;y+=stepY)x.fillText(t,0,y);
+ x.restore();
+ x.save();x.font="700 26px system-ui,Arial";x.textAlign="right";
+ x.fillStyle="rgba(10,79,71,0.55)";x.fillText(t,W-28,totalH-24);x.restore();
+}
+async function watermarkMenu(){
+ closeModal();
+ const curT=watermarkText();
+ const v=await askText("💧 Marca d'água ao enviar",
+  "Texto que aparece só no PDF/PNG que você mandar (ex.: seu nome). Para desligar, escreva: desligar",
+  curT||"Jardel Notes","Salvar marca");
+ if(v===null)return;
+ const t=v.trim().toLowerCase()==="desligar"?"":cleanWatermark(v);
+ try{if(t)localStorage.setItem("jardel-notes-watermark",t);else localStorage.removeItem("jardel-notes-watermark")}catch(e){}
+ toast(t?"💧 Marca d'água ligada: \""+t+"\" — aparece só no PDF/PNG enviado.":"💧 Marca d'água desligada. PDF/PNG saem limpos.");
+}
+function seekTarget(now,delta,dur){
+ const d=(typeof dur==="number"&&isFinite(dur)&&dur>0)?dur:Infinity;
+ return Math.min(Math.max(0,(now||0)+(delta||0)),d===Infinity?Number.MAX_SAFE_INTEGER:Math.max(0,d-0.25));
+}
+function seekAudio(delta){
+ if(!cur.audio||!cur.audio.data){toast("Nenhum áudio nesta página ainda.");return}
+ if(!audioPlayer)audioPlayer=new Audio();
+ if(audioPlayer.src!==cur.audio.data){audioPlayer.src=cur.audio.data;audioPlayer.currentTime=0}
+ audioPlayer.playbackRate=audioRate;try{audioPlayer.preservesPitch=true}catch(e){}
+ const dur=audioPlayer.duration||cur.audio.dur||0;
+ const to=seekTarget(audioPlayer.currentTime||0,delta,dur);
+ audioPlayer.currentTime=to;
+ audioPlayer.play().then(()=>toast((delta<0?"⏪ Voltou para ":"⏩ Avançou para ")+fmtClock(to))).catch(()=>toast("Não consegui tocar o áudio agora."));
+}
+
 /* ---------------- v39: adesivos de estudo, velocidade do áudio, margem no PDF ----------------
    Base: Goodnotes (Elements/adesivos na página) e Notability dez/2026
    (velocidades 0,7x/1,25x da gravação e margem ao exportar PDF) — aqui sem
@@ -2125,7 +2201,7 @@ function pdfLayout(pw,ph,margin){
 
 /* ---------------- v15: folha, leitura/laser, áudio, flashcards, Pomodoro ---------------- */
 function sheetMenu(){
- const kinds=[["pautado","📝 Pautada"],["quadriculado","▦ Quadriculada"],["pontilhado","⠿ Pontilhada"],["cornell","🗂️ Cornell"],["liso","⬜ Lisa"]];
+ const kinds=[["pautado","📝 Pautada"],["quadriculado","▦ Quadriculada"],["pontilhado","⠿ Pontilhada"],["cornell","🗂️ Cornell"],["isometrico","🔺 Isométrica"],["musical","🎼 Musical"],["liso","⬜ Lisa"]];
  modal(`<h3>Tipo de folha</h3><p>${cur.bg==="imagem"?"Esta página tem documento/print: trocar a folha substitui o fundo, mas mantém seus rabiscos.":"Seus rabiscos continuam no mesmo lugar."}</p>`
   +kinds.map(([k,l])=>`<button class="menuitem" data-sheet="${k}">${l}${cur.bg===k?" ✓":""}</button>`).join("")
   +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
@@ -2162,6 +2238,7 @@ function audioMenu(){
  ${has&&cur.audio.transcript?`<div class="transcriptbox"><b>📝 Transcrição:</b><br>${esc(cur.audio.transcript)}</div><button class="menuitem" id="auCopyTr">📋 Copiar transcrição<small>ela também entra na busca da tela inicial</small></button>`:""}
  ${has&&!audioRec?`<button class="menuitem" id="auPlay">▶️ Ouvir do começo</button>
   <button class="menuitem" id="auPause">⏸️ Pausar</button>
+  <div class="stickykinds"><button class="stickykind" id="auBack10">⏪ Voltar 10s</button><button class="stickykind" id="auFwd10">⏩ Avançar 10s</button></div>
   <p style="margin:10px 2px 4px"><b>🎧 Velocidade:</b> devagar para pegar cada palavra, rápido para revisar.</p>
   <div class="stickykinds">${AUDIO_RATES.map(r=>`<button class="stickykind ${r===audioRate?"sel":""}" data-aurate="${r}">${String(r).replace(".",",")}x</button>`).join("")}</div>
   ${marks.length?marks.map((st,i)=>`<button class="audiomark" data-aumark="${st.at}"><span>✏️ Rabisco ${i+1}</span><b>${fmtClock(st.at)}</b></button>`).join(""):"<p>Nenhum rabisco com momento ainda. Grave e anote ao mesmo tempo.</p>"}
@@ -2171,6 +2248,8 @@ function audioMenu(){
  const stop=$("#auStop");if(stop)stop.onclick=stopAudioRec;
  const play=$("#auPlay");if(play)play.onclick=()=>playAudioAt(0);
  const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();toast("⏸️ Áudio pausado")};
+ const bk=$("#auBack10");if(bk)bk.onclick=()=>seekAudio(-10);
+ const fw=$("#auFwd10");if(fw)fw.onclick=()=>seekAudio(10);
  document.querySelectorAll("[data-aumark]").forEach(b=>b.onclick=()=>playAudioAt(parseFloat(b.dataset.aumark)));
  document.querySelectorAll("[data-aurate]").forEach(b=>b.onclick=()=>{setAudioRate(parseFloat(b.dataset.aurate));audioMenu()});
  const ctr=$("#auCopyTr");if(ctr)ctr.onclick=async()=>{try{await navigator.clipboard.writeText(cur.audio.transcript||"");toast("📋 Transcrição copiada ✓")}catch(e){toast("Não consegui copiar aqui. Segure o texto da transcrição para copiar.")}};
@@ -3489,7 +3568,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣5️⃣ <b>Novidades v34:</b> <b>☰ Mais → 📕 Baixar PDF</b> aceita <b>intervalo de páginas</b> (ex.: <b>2-4, 6</b> ou <b>todas</b>) num PDF só; <b>🌙 Leitura noturna</b> inverte a folha na tela para estudar no escuro (o PDF continua normal); e com <b>teclado</b> dá para trocar de ferramenta/página/zoom — veja em <b>☰ Mais → ⌨️ Atalhos de teclado</b>.</p>
  <p>2️⃣6️⃣ <b>Novidades v36:</b> a <b>✒️ Caligrafia</b> guarda <b>cor e espessura próprias</b> (a caneta normal não muda); selecione um rabisco e toque em <b>🔒 Travar</b> na barra de seleção para ele <b>não mover nem apagar</b> (🔓 destrava); e em <b>☰ Mais → 🤏 Desligar zoom de pinça</b> a palma não amplia sem querer.</p>
  <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
- <p>2️⃣8️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣8️⃣ <b>Novidades v40:</b> folhas novas <b>🔺 isométrica</b> (triângulos, desenho 3D) e <b>🎼 musical</b> (pautas de 5 linhas) em <b>Nova página</b> e em <b>Trocar tipo de folha</b>; <b>☰ Mais → 💧 Marca d'água ao enviar</b> coloca seu nome/texto só no <b>PDF/PNG que você mandar</b> (a folha salva não muda; desligada por padrão); e no <b>🎙️ Áudio da aula</b>, <b>⏪ Voltar 10s</b> e <b>⏩ Avançar 10s</b> para rever a explicação.</p>
+ <p>2️⃣9️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3559,7 +3639,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=39;
+const APP_VERSION=40;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";

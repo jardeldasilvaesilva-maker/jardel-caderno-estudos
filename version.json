@@ -1,8 +1,8 @@
 {
-  "version": "jardelnotes-39",
+  "version": "jardelnotes-40",
   "apkVersionCode": 152,
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/Jardel-Notes.apk",
   "notes": [
-    "Adesivos de estudo na pagina, velocidade do audio da aula (0,7x a 1,5x) e margem branca no PDF para imprimir."
+    "Folhas isometrica e musical, marca d'agua opcional so no PDF/PNG enviado e voltar/avancar 10s no audio da aula."
   ]
 }
