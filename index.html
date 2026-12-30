@@ -522,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 29/12/2026 — Jardel Notes v40 — 🔺 folhas isométrica/musical, 💧 marca d'água e ⏪ áudio 10s</div>
+    <div class="ver">Atualizado em 30/12/2026 — Jardel Notes v41 — ⏰ lembrete de revisão, 🖍️ destacar texto e 🔦 áudio com destaque</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -652,9 +652,11 @@ function toggleLockSelection(){
  toast(target?"🔒 Travado ✓ Não move, não apaga e a borracha não pega. Selecione e toque em 🔓 para destravar."
              :"🔓 Destravado ✓ Já pode mover, apagar e rabiscar por cima.");
 }
+let spotlightT=null; /* v41: segundo do áudio em destaque, ou null */
 function drawStrokes(x,list){
- for(const st of list)if(!st.locked)drawStroke(x,st);
- for(const st of list)if(st.locked)drawStroke(x,st);
+ const drawOne=st=>{const a=spotlightAlpha(st.at,spotlightT);if(a>=1){drawStroke(x,st);return}x.save();x.globalAlpha=a;drawStroke(x,st);x.restore()};
+ for(const st of list)if(!st.locked)drawOne(st);
+ for(const st of list)if(st.locked)drawOne(st);
 }
 const ERASER_SIZES=[[24,"Pequena"],[48,"Média"],[84,"Grande"],[132,"Enorme"],[190,"Gigante"]];
 let eraserIdx=Math.max(0,Math.min(ERASER_SIZES.length-1,parseInt(localStorage.getItem("jardel-notes-eraser")||"1",10)||0));
@@ -1041,13 +1043,17 @@ function drawStroke(x,s){
  if(s.t==="rect"){const x0=s.pts[0][0],y0=s.pts[0][1],sw=s.sw||400,sh=s.sh||200,r=Math.min(24,sh/2,sw/2);
   x.fillStyle=s.c||"#0f172a";x.beginPath();x.moveTo(x0+r,y0);x.lineTo(x0+sw-r,y0);x.quadraticCurveTo(x0+sw,y0,x0+sw,y0+r);x.lineTo(x0+sw,y0+sh-r);x.quadraticCurveTo(x0+sw,y0+sh,x0+sw-r,y0+sh);x.lineTo(x0+r,y0+sh);x.quadraticCurveTo(x0,y0+sh,x0,y0+sh-r);x.lineTo(x0,y0+r);x.quadraticCurveTo(x0,y0,x0+r,y0);x.closePath();x.fill();
   if(s.bc){x.strokeStyle=s.bc;x.lineWidth=4;x.stroke()}x.restore();return}
- if(s.t==="text"){x.fillStyle=s.c;const fs=s.size||44;x.font=(s.weight||800)+" "+fs+"px "+(s.mono?"ui-monospace,Menlo,Consolas,monospace":"system-ui,Arial");
-  if(s.raw){x.fillText(String(s.text||""),s.pts[0][0],s.pts[0][1]);x.restore();return}
-  const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
-  const flush=()=>{if(line)x.fillText(line,s.pts[0][0],yy);yy+=fs*1.25;line=""};
-  for(const word of words){let w=word;while(x.measureText(w).width>maxW&&w.length>1){let cut=w.length-1;while(cut>1&&x.measureText(w.slice(0,cut)).width>maxW)cut--;if(line)flush();x.fillText(w.slice(0,cut),s.pts[0][0],yy);yy+=fs*1.25;w=w.slice(cut)}
-   const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){flush();line=w}else line=test}
-  flush();x.restore();return}
+ if(s.t==="text"){const fs=s.size||44;x.font=(s.weight||800)+" "+fs+"px "+(s.mono?"ui-monospace,Menlo,Consolas,monospace":"system-ui,Arial");
+  const linesOut=[];
+  if(s.raw){linesOut.push([String(s.text||""),s.pts[0][1]])}
+  else{const maxW=Math.max(160,W-s.pts[0][0]-24);const words=String(s.text||"").split(/\s+/);let line="",yy=s.pts[0][1];
+   const flush=()=>{if(line)linesOut.push([line,yy]);yy+=fs*1.25;line=""};
+   for(const word of words){let w=word;while(x.measureText(w).width>maxW&&w.length>1){let cut=w.length-1;while(cut>1&&x.measureText(w.slice(0,cut)).width>maxW)cut--;if(line)flush();linesOut.push([w.slice(0,cut),yy]);yy+=fs*1.25;w=w.slice(cut)}
+    const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){flush();line=w}else line=test}
+   flush()}
+  if(s.hl){x.fillStyle="rgba(250,204,21,0.55)";for(const [ln,ly] of linesOut){const lw=x.measureText(ln).width;x.fillRect(s.pts[0][0]-8,ly-fs*0.92,lw+16,fs*1.18)}}
+  x.fillStyle=s.c;for(const [ln,ly] of linesOut)x.fillText(ln,s.pts[0][0],ly);
+  x.restore();return}
  if(s.t==="sticky"){const x0=s.pts[0][0],y0=s.pts[0][1],sw=s.sw||430,sh=s.sh||320,fs=s.fs||34;
   x.shadowColor="rgba(0,0,0,.25)";x.shadowBlur=18;x.shadowOffsetY=8;
   x.fillStyle=s.c||"#fef08a";x.beginPath();
@@ -1196,6 +1202,7 @@ function updateSelBar(){
   `<button class="selbtn" id="selSmaller" data-ic="➖" aria-label="Diminuir" title="Diminuir" ${has?"":"disabled"}>➖ Diminuir</button>`+
   `<button class="selbtn" id="selBigger" data-ic="➕" aria-label="Aumentar" title="Aumentar" ${has?"":"disabled"}>➕ Aumentar</button>`+
   `<button class="selbtn" id="selColor" data-ic="🎨" aria-label="Cor" title="Cor" ${has?"":"disabled"}>🎨 Cor</button>`+
+  `<button class="selbtn ${has&&selection.strokes.some(st=>st.t==="text"&&st.hl)?"armed":""}" id="selHl" data-ic="🖍️" aria-label="Destacar texto selecionado" title="Destacar texto: fundo amarelo atrás do texto" ${has?"":"disabled"}>🖍️ Destacar</button>`+
   `<button class="selbtn ${has&&selection.strokes.every(st=>st.locked)?"armed":""}" id="selLock" data-ic="🔒" aria-label="Travar ou destravar seleção" title="Travar/destravar: travado não move nem apaga" ${has?"":"disabled"}>${has&&selection.strokes.every(st=>st.locked)?"🔓 Destravar":"🔒 Travar"}</button>`+
   `<button class="selbtn" id="selPaste" data-ic="📌" aria-label="Colar" title="Colar" ${hasClip?"":"disabled"}>📌 Colar</button>`+
   `<button class="selbtn dangerb" id="selDelete" data-ic="🗑️" aria-label="Apagar seleção" title="Apagar seleção" ${has?"":"disabled"}>🗑️ Apagar</button>`+
@@ -1206,6 +1213,7 @@ function updateSelBar(){
  $("#selSmaller").onclick=()=>resizeSelectionBy(0.8);
  $("#selBigger").onclick=()=>resizeSelectionBy(1.25);
  $("#selColor").onclick=recolorSelection;
+ $("#selHl").onclick=toggleHighlightSelection;
  $("#selLock").onclick=toggleLockSelection;
  $("#selPaste").onclick=pasteSelection;
  $("#selDelete").onclick=deleteSelection;
@@ -1841,6 +1849,7 @@ function moreMenu(){
  <button class="menuitem" id="mCalc">🧮 Calcular<small>digite a conta (ex.: 15% de 200) e escreva o resultado na página</small></button>
  <button class="menuitem" id="mAudio">🎙️ Áudio da aula<small>gravar enquanto anota, ouvir no ponto certo e ler a transcrição</small></button>
  <button class="menuitem" id="mFlash">🃏 Criar flashcard desta página<small>pergunta e resposta para revisar</small></button>
+ <button class="menuitem" id="mReminder">⏰ Lembrete de revisão<small>${reminderText()?"marcado para "+esc(reminderText())+" — toque para mudar ou desligar":"te lembro de revisar os flashcards ao abrir o app"}</small></button>
  <button class="menuitem" id="mRead">📖 Modo leitura / apresentação<small>sem ferramentas, com laser</small></button>
  <button class="menuitem" id="mSheet">📄 Trocar tipo de folha<small>pautada, quadriculada, pontilhada, Cornell, isométrica, musical…</small></button>
  <button class="menuitem" id="mPasteSel">📌 Colar rabisco copiado<small>cola nesta página o que você copiou</small></button>
@@ -1880,6 +1889,7 @@ function moreMenu(){
  $("#mClearType").onclick=()=>clearTypeMenu();
  $("#mAudio").onclick=()=>audioMenu();
  $("#mFlash").onclick=()=>flashFromPage();
+ $("#mReminder").onclick=()=>reminderMenu();
  $("#mRead").onclick=()=>{closeModal();setReading(true)};
  $("#mSheet").onclick=()=>sheetMenu();
  $("#mDup").onclick=async()=>{closeModal();const copy=JSON.parse(JSON.stringify(cur));
@@ -1905,14 +1915,14 @@ async function compositeCanvas(targetW,page){
  const totalH=pg.h+(pg.scratchOn?SCRATCH_H+70:0);
  const c=document.createElement("canvas");c.width=Math.round(W*scale);c.height=Math.round(totalH*scale);
  const x=c.getContext("2d");x.scale(scale,scale);x.fillStyle="#fff";x.fillRect(0,0,W,totalH);
- const keep=cur;cur=pg;await drawBg("main");x.drawImage(sheets.main.bg,0,0);
+ const keep=cur,keepSpot=spotlightT;spotlightT=null;cur=pg;await drawBg("main");x.drawImage(sheets.main.bg,0,0);
  drawStrokes(x,pg.strokes);
  if(pg.scratchOn){const y0=pg.h+70;
   x.fillStyle="#07332f";x.font="800 40px system-ui,Arial";x.fillText("Rascunho / cálculos",24,pg.h+48);
   await drawBg("scratch");x.drawImage(sheets.scratch.bg,0,y0);
   x.save();x.translate(0,y0);drawStrokes(x,pg.scratch);x.restore()}
  drawWatermark(x,totalH);
- cur=keep;
+ cur=keep;spotlightT=keepSpot;
  return c;
 }
 function fileName(ext){return (cur.title||"pagina").replace(/[^\wÀ-ÿ -]/g,"").trim().replace(/\s+/g,"-")+"."+ext}
@@ -2098,6 +2108,107 @@ document.addEventListener("keydown",e=>{
 
 
 
+
+/* ---------------- v41: lembrete de revisão, destacar texto, áudio com destaque ----------------
+   Base: Notability dez/2026 (lembrete antes de evento do calendário) e
+   Goodnotes Wrapped 2026 (destaque em caixa de texto; rever a escrita junto
+   do áudio com destaque no momento) — aqui sem custo quando desligado:
+   lembrete só avisa ao abrir, destaque do áudio é opcional e não entra no PDF. */
+function reminderAt(kind,now){
+ const d=new Date(now);
+ if(kind==="1h")return now+3600*1000;
+ if(kind==="hoje20"){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),20,0,0,0).getTime();
+  return t>now+5*60*1000?t:t+24*3600*1000}
+ if(kind==="amanha8")return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,8,0,0,0).getTime();
+ if(kind==="3dias")return new Date(d.getFullYear(),d.getMonth(),d.getDate()+3,8,0,0,0).getTime();
+ return 0;
+}
+function reminderLabel(at,now){
+ const d=new Date(at),n=new Date(now);
+ const hora=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ const dia=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+ if(dia(d,n))return "hoje às "+hora;
+ const am=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
+ if(dia(d,am))return "amanhã às "+hora;
+ return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+hora;
+}
+function loadReminder(){try{const r=JSON.parse(localStorage.getItem("jardel-notes-reminder")||"null");
+ return r&&typeof r.at==="number"&&r.at>0?r:null}catch(e){return null}}
+function saveReminder(at){try{if(at)localStorage.setItem("jardel-notes-reminder",JSON.stringify({at}));
+ else localStorage.removeItem("jardel-notes-reminder")}catch(e){}}
+function reminderText(){const r=loadReminder();return r?reminderLabel(r.at,Date.now()):""}
+let reminderShownFor=0;
+function reminderMenu(){
+ const r=loadReminder(),now=Date.now();
+ const opts=[["1h","Daqui a 1 hora"],["hoje20","Hoje à noite (20h)"],["amanha8","Amanhã de manhã (8h)"],["3dias","Daqui a 3 dias (8h)"]];
+ modal(`<h3>⏰ Lembrete de revisão</h3>
+ <p>${r?"Marcado para <b>"+esc(reminderLabel(r.at,now))+"</b>. ":""}Quando chegar a hora, ao abrir o Jardel Notes eu te lembro de revisar os flashcards. Sem notificação com o app fechado — o aviso aparece aqui dentro.</p>
+ ${opts.map(([k,l])=>`<button class="menuitem" data-remind="${k}">⏰ ${l}<small>${esc(reminderLabel(reminderAt(k,now),now))}</small></button>`).join("")}
+ ${r?`<button class="menuitem" id="remOff">🔕 Desligar lembrete</button>`:""}
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ document.querySelectorAll("[data-remind]").forEach(b=>b.onclick=()=>{
+  const at=reminderAt(b.dataset.remind,Date.now());saveReminder(at);reminderShownFor=0;closeModal();
+  toast("⏰ Lembrete marcado: "+reminderLabel(at,Date.now())+" — ao abrir o app eu te lembro de revisar ✓")});
+ const off=$("#remOff");if(off)off.onclick=()=>{saveReminder(0);closeModal();toast("🔕 Lembrete de revisão desligado")};
+}
+function checkReminder(){
+ const r=loadReminder();if(!r||Date.now()<r.at||reminderShownFor===r.at)return;
+ if(!$("#modalBack").classList.contains("hidden"))return; // não atropela outra janela; tenta de novo
+ reminderShownFor=r.at;
+ const due=loadCards().filter(c=>(c.due||0)<=Date.now()).length;
+ modal(`<h3>⏰ Hora de revisar!</h3>
+ <p>Você marcou este lembrete para <b>${esc(reminderLabel(r.at,Date.now()))}</b>.${due?" Tem <b>"+due+" flashcard(s)</b> esperando revisão.":""}</p>
+ <button class="menuitem" id="remGo">🃏 Revisar flashcards agora</button>
+ <button class="menuitem" id="remSnooze">⏰ Lembrar daqui a 1 hora</button>
+ <button class="btn soft" style="width:100%" id="remDone">Dispensar</button>`);
+ $("#remGo").onclick=()=>{saveReminder(0);flashMenu()};
+ $("#remSnooze").onclick=()=>{const at=Date.now()+3600*1000;saveReminder(at);reminderShownFor=0;closeModal();
+  toast("⏰ Beleza: lembro de novo "+reminderLabel(at,Date.now()))};
+ $("#remDone").onclick=()=>{saveReminder(0);closeModal()};
+}
+setInterval(checkReminder,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(checkReminder,800)});
+function toggleHighlightSelection(){
+ if(!selection){toast("Primeiro selecione um texto com o laço.");return}
+ const texts=selection.strokes.filter(st=>st.t==="text"&&!st.sticker);
+ if(!texts.length){toast("🖍️ Destacar é para texto: circule um texto escrito com a ferramenta Texto e toque de novo.");return}
+ if(blockLocked("destacar"))return;
+ pushUndo();
+ const target=!texts.every(st=>st.hl);
+ for(const st of texts){if(target)st.hl=true;else delete st.hl}
+ redrawInk(selection.sheet);updateSelBar();scheduleSave();
+ toast(target?"🖍️ Texto destacado de amarelo ✓ Toque de novo para tirar.":"Destaque tirado do texto ✓");
+}
+let spotlightOn=false,spotlightTimer=null;
+try{spotlightOn=localStorage.getItem("jardel-notes-spotlight")==="1"}catch(e){}
+function spotlightAlpha(at,t){
+ if(typeof at!=="number"||t===null||t===undefined)return 1;
+ if(at>t+0.5)return 0.14;
+ if(at>=t-6)return 1;
+ return 0.55;
+}
+function setSpotlight(on){
+ spotlightOn=!!on;
+ try{localStorage.setItem("jardel-notes-spotlight",spotlightOn?"1":"0")}catch(e){}
+ if(spotlightOn){toast("🔦 Destaque ligado: ao ouvir o áudio, o rabisco do momento fica forte.");startSpotlight()}
+ else{stopSpotlight();toast("🔦 Destaque desligado: página normal ao ouvir.")}
+}
+function startSpotlight(){
+ if(!spotlightOn||!audioPlayer||audioPlayer.paused)return;
+ stopSpotlightTimer();
+ const tick=()=>{
+  if(!audioPlayer||audioPlayer.paused||audioPlayer.ended){stopSpotlight();return}
+  spotlightT=audioPlayer.currentTime||0;
+  if(cur){redrawInk("main");if(cur.scratchOn)redrawInk("scratch")}
+ };
+ tick();spotlightTimer=setInterval(tick,400);
+}
+function stopSpotlightTimer(){if(spotlightTimer){clearInterval(spotlightTimer);spotlightTimer=null}}
+function stopSpotlight(){
+ stopSpotlightTimer();
+ if(spotlightT!==null){spotlightT=null;if(cur){redrawInk("main");if(cur.scratchOn)redrawInk("scratch")}}
+}
+
 /* ---------------- v40: folhas isométrica/musical, marca d'água, áudio ±10s ----------------
    Base: comparativos dez/2026 de cadernos (Kallio/Notein: folhas isométrica e
    pauta musical, marca d'água ao exportar, pular no áudio) — aqui sem custo
@@ -2239,6 +2350,7 @@ function audioMenu(){
  ${has&&!audioRec?`<button class="menuitem" id="auPlay">▶️ Ouvir do começo</button>
   <button class="menuitem" id="auPause">⏸️ Pausar</button>
   <div class="stickykinds"><button class="stickykind" id="auBack10">⏪ Voltar 10s</button><button class="stickykind" id="auFwd10">⏩ Avançar 10s</button></div>
+  <button class="menuitem" id="auSpot">${spotlightOn?"🔦 Rever com destaque: ligada":"🔦 Rever com destaque"}<small>${spotlightOn?"ao ouvir, o rabisco do momento fica forte e o resto apaga — toque para desligar":"ao ouvir, destaca o rabisco que você fez naquele momento da aula"}</small></button>
   <p style="margin:10px 2px 4px"><b>🎧 Velocidade:</b> devagar para pegar cada palavra, rápido para revisar.</p>
   <div class="stickykinds">${AUDIO_RATES.map(r=>`<button class="stickykind ${r===audioRate?"sel":""}" data-aurate="${r}">${String(r).replace(".",",")}x</button>`).join("")}</div>
   ${marks.length?marks.map((st,i)=>`<button class="audiomark" data-aumark="${st.at}"><span>✏️ Rabisco ${i+1}</span><b>${fmtClock(st.at)}</b></button>`).join(""):"<p>Nenhum rabisco com momento ainda. Grave e anote ao mesmo tempo.</p>"}
@@ -2247,9 +2359,10 @@ function audioMenu(){
  const rec=$("#auRec");if(rec)rec.onclick=startAudioRec;
  const stop=$("#auStop");if(stop)stop.onclick=stopAudioRec;
  const play=$("#auPlay");if(play)play.onclick=()=>playAudioAt(0);
- const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();toast("⏸️ Áudio pausado")};
+ const pause=$("#auPause");if(pause)pause.onclick=()=>{if(audioPlayer)audioPlayer.pause();stopSpotlight();toast("⏸️ Áudio pausado")};
  const bk=$("#auBack10");if(bk)bk.onclick=()=>seekAudio(-10);
  const fw=$("#auFwd10");if(fw)fw.onclick=()=>seekAudio(10);
+ const sp=$("#auSpot");if(sp)sp.onclick=()=>{setSpotlight(!spotlightOn);audioMenu()};
  document.querySelectorAll("[data-aumark]").forEach(b=>b.onclick=()=>playAudioAt(parseFloat(b.dataset.aumark)));
  document.querySelectorAll("[data-aurate]").forEach(b=>b.onclick=()=>{setAudioRate(parseFloat(b.dataset.aurate));audioMenu()});
  const ctr=$("#auCopyTr");if(ctr)ctr.onclick=async()=>{try{await navigator.clipboard.writeText(cur.audio.transcript||"");toast("📋 Transcrição copiada ✓")}catch(e){toast("Não consegui copiar aqui. Segure o texto da transcrição para copiar.")}};
@@ -2295,7 +2408,8 @@ function playAudioAt(sec){
  if(audioPlayer.src!==cur.audio.data)audioPlayer.src=cur.audio.data;
  audioPlayer.playbackRate=audioRate;try{audioPlayer.preservesPitch=true}catch(e){}
  audioPlayer.currentTime=Math.max(0,sec||0);
- audioPlayer.play().then(()=>toast("▶️ Ouvindo a partir de "+fmtClock(sec))).catch(()=>toast("Não consegui tocar o áudio agora."));
+ audioPlayer.onpause=()=>stopSpotlight();audioPlayer.onended=()=>stopSpotlight();
+ audioPlayer.play().then(()=>{startSpotlight();toast("▶️ Ouvindo a partir de "+fmtClock(sec)+(spotlightOn?" — 🔦 destaque ligado":""))}).catch(()=>toast("Não consegui tocar o áudio agora."));
 }
 
 /* Flashcards de estudo (repetição simples) */
@@ -3569,7 +3683,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣6️⃣ <b>Novidades v36:</b> a <b>✒️ Caligrafia</b> guarda <b>cor e espessura próprias</b> (a caneta normal não muda); selecione um rabisco e toque em <b>🔒 Travar</b> na barra de seleção para ele <b>não mover nem apagar</b> (🔓 destrava); e em <b>☰ Mais → 🤏 Desligar zoom de pinça</b> a palma não amplia sem querer.</p>
  <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
  <p>2️⃣8️⃣ <b>Novidades v40:</b> folhas novas <b>🔺 isométrica</b> (triângulos, desenho 3D) e <b>🎼 musical</b> (pautas de 5 linhas) em <b>Nova página</b> e em <b>Trocar tipo de folha</b>; <b>☰ Mais → 💧 Marca d'água ao enviar</b> coloca seu nome/texto só no <b>PDF/PNG que você mandar</b> (a folha salva não muda; desligada por padrão); e no <b>🎙️ Áudio da aula</b>, <b>⏪ Voltar 10s</b> e <b>⏩ Avançar 10s</b> para rever a explicação.</p>
- <p>2️⃣9️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>2️⃣9️⃣ <b>Novidades v41:</b> <b>☰ Mais → ⏰ Lembrete de revisão</b> marca um horário para revisar os flashcards (o aviso aparece ao abrir o app); selecione um <b>texto</b> com o laço e toque em <b>🖍️ Destacar</b> na barra de seleção para pintar o fundo de amarelo; e no <b>🎙️ Áudio da aula</b>, <b>🔦 Rever com destaque</b> deixa forte o rabisco do momento que está tocando e apaga o resto (o PDF/PNG continua normal).</p>
+ <p>3️⃣0️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3639,7 +3754,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=40;
+const APP_VERSION=41;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -3737,7 +3852,7 @@ async function _checkPwaShare(){
  }catch(e){toast("Não consegui abrir o que foi compartilhado.")}
 }
 
-loadAll().then(async()=>{_shareReady=true;await _checkPwaShare();for(const it of _shareQueue.splice(0))await _processShared(it)}).catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
+loadAll().then(async()=>{setTimeout(checkReminder,1500);_shareReady=true;await _checkPwaShare();for(const it of _shareQueue.splice(0))await _processShared(it)}).catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty">Não consegui abrir o caderno neste aparelho. Tente recarregar a página.</div>')});
 
 </script>
 <script>/* Atualizacao APK um toque (Jardel Notes): so dentro do APK Android */
@@ -3785,7 +3900,7 @@ navigator.storage.persisted().then(function(p){return p||navigator.storage.persi
 
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Jardel Notes", "cur": "jardelnotes-38", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
+var CFG={"name": "Jardel Notes", "cur": "jardelnotes-41", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;
