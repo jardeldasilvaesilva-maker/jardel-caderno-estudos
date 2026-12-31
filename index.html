@@ -522,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 30/12/2026 — Jardel Notes v41 — ⏰ lembrete de revisão, 🖍️ destacar texto e 🔦 áudio com destaque</div>
+    <div class="ver">Atualizado em 31/12/2026 — Jardel Notes v42 — 🔄 girar seleção, 📋 copiar em Markdown e ➖ divisor de seção</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1037,6 +1037,8 @@ function calliFactor(dx,dy){const len=Math.hypot(dx,dy);if(!len)return 1;
  return 0.30+1.55*Math.abs(Math.sin(ang+Math.PI/4))}
 function drawStroke(x,s){
  x.save();x.lineCap="round";x.lineJoin="round";
+ if(s.rot){const b=strokeBBoxRaw(s),cx=(b.x1+b.x2)/2,cy=(b.y1+b.y2)/2;
+  x.translate(cx,cy);x.rotate(s.rot*Math.PI/180);x.translate(-cx,-cy)}
  if(s.t==="fill"){x.globalAlpha=s.alpha||0.35;x.fillStyle=s.c||"#f97316";x.beginPath();
   x.moveTo(s.pts[0][0],s.pts[0][1]);for(const pt of s.pts.slice(1))x.lineTo(pt[0],pt[1]);
   x.closePath();x.fill();x.globalAlpha=1;x.restore();return}
@@ -1094,12 +1096,20 @@ function drawStroke(x,s){
   x.lineTo(p[p.length-1][0],p[p.length-1][1])}
  x.stroke();x.restore();
 }
-function strokeBBox(s){
+function strokeBBoxRaw(s){
  if(s.t==="sticky"||s.t==="rect")return{x1:s.pts[0][0],y1:s.pts[0][1],x2:s.pts[0][0]+(s.sw||430),y2:s.pts[0][1]+(s.sh||320)};
  if(s.t==="text"){const fs=s.size||44;const maxW=Math.max(160,W-s.pts[0][0]-24);const est=Math.min(maxW,Math.max(60,(s.text||"").length*fs*0.55));const lines=Math.max(1,Math.ceil(((s.text||"").length*fs*0.55)/maxW));return{x1:s.pts[0][0],y1:s.pts[0][1]-fs,x2:Math.min(W-8,s.pts[0][0]+est),y2:s.pts[0][1]+(lines-1)*fs*1.25+10}}
  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pad=Math.max(14,(s.w||5)*2);
  for(const pt of s.pts){x1=Math.min(x1,pt[0]);y1=Math.min(y1,pt[1]);x2=Math.max(x2,pt[0]);y2=Math.max(y2,pt[1])}
  return{x1:x1-pad,y1:y1-pad,x2:x2+pad,y2:y2+pad};
+}
+function strokeBBox(s){
+ const b=strokeBBoxRaw(s);if(!s.rot)return b;
+ const cx=(b.x1+b.x2)/2,cy=(b.y1+b.y2)/2,a=s.rot*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+ const pts=[[b.x1,b.y1],[b.x2,b.y1],[b.x1,b.y2],[b.x2,b.y2]].map(([px,py])=>{
+  const dx=px-cx,dy=py-cy;return[cx+dx*cos-dy*sin,cy+dx*sin+dy*cos]});
+ return{x1:Math.min(...pts.map(q=>q[0])),y1:Math.min(...pts.map(q=>q[1])),
+        x2:Math.max(...pts.map(q=>q[0])),y2:Math.max(...pts.map(q=>q[1]))};
 }
 function unionRect(list){let r=null;for(const s of list){const b=strokeBBox(s);
  r=r?{x1:Math.min(r.x1,b.x1),y1:Math.min(r.y1,b.y1),x2:Math.max(r.x2,b.x2),y2:Math.max(r.y2,b.y2)}:{...b}}return r}
@@ -1202,6 +1212,7 @@ function updateSelBar(){
   `<button class="selbtn" id="selSmaller" data-ic="➖" aria-label="Diminuir" title="Diminuir" ${has?"":"disabled"}>➖ Diminuir</button>`+
   `<button class="selbtn" id="selBigger" data-ic="➕" aria-label="Aumentar" title="Aumentar" ${has?"":"disabled"}>➕ Aumentar</button>`+
   `<button class="selbtn" id="selColor" data-ic="🎨" aria-label="Cor" title="Cor" ${has?"":"disabled"}>🎨 Cor</button>`+
+  `<button class="selbtn" id="selRotate" data-ic="🔄" aria-label="Girar seleção 15 graus" title="Girar a seleção 15° a cada toque" ${has?"":"disabled"}>🔄 Girar</button>`+
   `<button class="selbtn ${has&&selection.strokes.some(st=>st.t==="text"&&st.hl)?"armed":""}" id="selHl" data-ic="🖍️" aria-label="Destacar texto selecionado" title="Destacar texto: fundo amarelo atrás do texto" ${has?"":"disabled"}>🖍️ Destacar</button>`+
   `<button class="selbtn ${has&&selection.strokes.every(st=>st.locked)?"armed":""}" id="selLock" data-ic="🔒" aria-label="Travar ou destravar seleção" title="Travar/destravar: travado não move nem apaga" ${has?"":"disabled"}>${has&&selection.strokes.every(st=>st.locked)?"🔓 Destravar":"🔒 Travar"}</button>`+
   `<button class="selbtn" id="selPaste" data-ic="📌" aria-label="Colar" title="Colar" ${hasClip?"":"disabled"}>📌 Colar</button>`+
@@ -1213,6 +1224,7 @@ function updateSelBar(){
  $("#selSmaller").onclick=()=>resizeSelectionBy(0.8);
  $("#selBigger").onclick=()=>resizeSelectionBy(1.25);
  $("#selColor").onclick=recolorSelection;
+ $("#selRotate").onclick=rotateSelection;
  $("#selHl").onclick=toggleHighlightSelection;
  $("#selLock").onclick=toggleLockSelection;
  $("#selPaste").onclick=pasteSelection;
@@ -1843,6 +1855,8 @@ function moreMenu(){
  <button class="menuitem" id="mCycle">🔄 Diagrama de ciclo<small>etapas em círculo com setas — processo que se repete</small></button>
  <button class="menuitem" id="mFlow">🔀 Fluxograma de decisão<small>passo a passo com pergunta Sim/Não — protocolo e conduta</small></button>
  <button class="menuitem" id="mMd">📥 Importar Markdown<small>cole texto com # título, - lista e - [ ] tarefa, ou abra um arquivo .md — vira página bonita</small></button>
+ <button class="menuitem" id="mMdCopy">📋 Copiar página em Markdown<small>textos, notas adesivas e transcrição viram texto pronto para colar em outro app</small></button>
+ <button class="menuitem" id="mDivider">➖ Divisor de seção<small>linha com título para separar assuntos na mesma página</small></button>
  <button class="menuitem" id="mCode">💻 Bloco de código<small>código numerado em caixinha escura, igual nos apps de anotação</small></button>
  <button class="menuitem" id="mFill">🎨 Preencher forma fechada<small>desenhe um círculo/quadro com a caneta e pinte por dentro com a cor atual</small></button>
  <button class="menuitem" id="mStats">📊 Meu estudo<small>seus números no Jardel Notes: páginas, favoritas, flashcards e seu perfil</small></button>
@@ -1882,6 +1896,8 @@ function moreMenu(){
  $("#mCycle").onclick=()=>cycleMenu();
  $("#mFlow").onclick=()=>flowMenu();
  $("#mMd").onclick=()=>mdMenu();
+ $("#mMdCopy").onclick=()=>copyPageMarkdown();
+ $("#mDivider").onclick=()=>dividerMenu();
  $("#mCode").onclick=()=>codeMenu();
  $("#mFill").onclick=()=>fillMenu();
  $("#mStats").onclick=()=>statsMenu();
@@ -2108,6 +2124,101 @@ document.addEventListener("keydown",e=>{
 
 
 
+
+
+/* ---------------- v42: girar seleção, copiar em Markdown, divisor de seção ----------------
+   Base: Goodnotes 7.2.4 de 29/12/2026 (laço duplicando/girando objetos) e
+   Apple Notes iOS 27 (copiar como Markdown; divisores e links de seção) —
+   aqui leve: girar guarda só o ângulo no objeto, Markdown é texto puro
+   gerado na hora e o divisor são dois traços comuns, editáveis com o laço. */
+function normRot(r){return ((Math.round(r)%360)+360)%360}
+function rotatePointAround(pt,center,deg){
+ const a=deg*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+ const dx=pt[0]-center[0],dy=pt[1]-center[1];
+ return[center[0]+dx*cos-dy*sin,center[1]+dx*sin+dy*cos];
+}
+function rotateSelection(){
+ if(!selection){toast("Primeiro selecione um rabisco.");return}
+ if(blockLocked("girar"))return;
+ pushUndo();
+ const r=selection.rect,g=[(r.x1+r.x2)/2,(r.y1+r.y2)/2];
+ for(const st of selection.strokes){
+  const b=strokeBBoxRaw(st),c=[(b.x1+b.x2)/2,(b.y1+b.y2)/2];
+  const nc=rotatePointAround(c,g,15),dx=nc[0]-c[0],dy=nc[1]-c[1];
+  st.pts=st.pts.map(pt=>[pt[0]+dx,pt[1]+dy]);
+  st.rot=normRot((st.rot||0)+15);if(!st.rot)delete st.rot;
+ }
+ selection.rect=unionRect(selection.strokes);
+ redrawInk(selection.sheet);scheduleSave();
+ const ang=selection.strokes.length?normRot(selection.strokes[0].rot||0):0;
+ toast(ang?"🔄 Girado para "+ang+"° ✓ Toque de novo para girar mais 15°.":"🔄 Voltou ao normal (0°) ✓");
+}
+function mdTextItems(list){
+ return [...(list||[])].filter(st=>(st.t==="text"||st.t==="sticky")&&String(st.text||"").trim())
+  .sort((a,b)=>(a.pts[0][1]-b.pts[0][1])||(a.pts[0][0]-b.pts[0][0]));
+}
+function mdItem(st){
+ const text=String(st.text||"").trim();
+ if(st.t==="sticky"){
+  const pre=st.kind==="task"?"- [ ] ":st.kind==="number"?"1. ":"- ";
+  return "## 📌 Nota adesiva\n"+text.split("\n").map(l=>l.trim()).filter(Boolean)
+   .map((l,i)=>st.kind==="number"?(i+1)+". "+l:pre+l).join("\n");
+ }
+ if(st.mono||st.raw)return "```\n"+text+"\n```";
+ if(st.sticker)return text;
+ if(st.hl)return "**"+text+"**";
+ return text;
+}
+function pageMarkdown(pg,nbName){
+ const lines=["# "+pageDisplayTitle(pg)];
+ if(nbName)lines.push("","> Caderno: "+nbName);
+ const tags=pageTags(pg);
+ if(tags.length)lines.push("",tags.map(t=>"#"+t).join(" "));
+ for(const st of mdTextItems(pg.strokes))lines.push("",mdItem(st));
+ const scratch=mdTextItems(pg.scratch);
+ if(scratch.length){lines.push("","## Rascunho / cálculos");
+  for(const st of scratch)lines.push("",mdItem(st));}
+ if(pg.audio&&pg.audio.transcript&&String(pg.audio.transcript).trim())
+  lines.push("","## 🎙️ Transcrição do áudio","",String(pg.audio.transcript).trim());
+ if(lines.length<=3)lines.push("","_(sem textos nesta página — só rabisco/print)_");
+ return lines.join("\n")+"\n";
+}
+async function copyPageMarkdown(){
+ if(!cur)return;
+ const nb=notebooks.find(n=>n.id===cur.nb);
+ const md=pageMarkdown(cur,nb?nb.name:"");
+ try{
+  await navigator.clipboard.writeText(md);
+  closeModal();
+  toast("📋 Página copiada em Markdown ✓ Cole no WhatsApp, e-mail ou outro app de notas.");
+ }catch(e){
+  modal(`<h3>📋 Copiar página em Markdown</h3>
+  <p>Segure o texto abaixo e copie:</p>
+  <textarea id="mdCopyBox" readonly rows="12" style="width:100%">${esc(md)}</textarea>
+  <button class="btn" style="width:100%" onclick="closeModal()">Fechar</button>`);
+  const box=$("#mdCopyBox");if(box){box.focus();box.select()}
+ }
+}
+function dividerStrokes(title,n){
+ const clean=String(title||"").trim().slice(0,60)||"Nova seção";
+ const y=210+(Math.max(0,n||0)%6)*170;
+ return[
+  {t:"text",c:"#0b4f47",size:42,pts:[[60,y-26]],text:clean},
+  {t:"rect",c:"#0d9488",pts:[[60,y]],sw:980,sh:10}
+ ];
+}
+async function dividerMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o divisor.");return}
+ closeModal();
+ const v=await askText("➖ Divisor de seção","Título da seção (ex.: Revisão, Dúvidas, Resumo):","","Colar divisor");
+ if(v===null)return;
+ const n=(cur.strokes||[]).filter(st=>st.t==="rect"&&(st.sh||0)<=12).length;
+ pushUndo();
+ const sts=dividerStrokes(v,n);
+ cur.strokes.push(...sts);redrawInk("main");scheduleSave();
+ tool="select";buildToolbar();setSelection("main",sts);
+ toast("➖ Divisor colado ✓ Arraste a caixa laranja para o lugar certo.");
+}
 
 /* ---------------- v41: lembrete de revisão, destacar texto, áudio com destaque ----------------
    Base: Notability dez/2026 (lembrete antes de evento do calendário) e
@@ -3684,7 +3795,8 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
  <p>2️⃣8️⃣ <b>Novidades v40:</b> folhas novas <b>🔺 isométrica</b> (triângulos, desenho 3D) e <b>🎼 musical</b> (pautas de 5 linhas) em <b>Nova página</b> e em <b>Trocar tipo de folha</b>; <b>☰ Mais → 💧 Marca d'água ao enviar</b> coloca seu nome/texto só no <b>PDF/PNG que você mandar</b> (a folha salva não muda; desligada por padrão); e no <b>🎙️ Áudio da aula</b>, <b>⏪ Voltar 10s</b> e <b>⏩ Avançar 10s</b> para rever a explicação.</p>
  <p>2️⃣9️⃣ <b>Novidades v41:</b> <b>☰ Mais → ⏰ Lembrete de revisão</b> marca um horário para revisar os flashcards (o aviso aparece ao abrir o app); selecione um <b>texto</b> com o laço e toque em <b>🖍️ Destacar</b> na barra de seleção para pintar o fundo de amarelo; e no <b>🎙️ Áudio da aula</b>, <b>🔦 Rever com destaque</b> deixa forte o rabisco do momento que está tocando e apaga o resto (o PDF/PNG continua normal).</p>
- <p>3️⃣0️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>3️⃣0️⃣ <b>Novidades v42:</b> selecione com o laço e toque em <b>🔄 Girar</b> na barra de seleção para girar o rabisco/texto <b>15° por toque</b> (24 toques volta ao normal); <b>☰ Mais → 📋 Copiar página em Markdown</b> copia os textos, notas adesivas e a transcrição como texto pronto para colar em outro app; e <b>☰ Mais → ➖ Divisor de seção</b> cola uma linha com título para separar assuntos na mesma página.</p>
+ <p>3️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3754,7 +3866,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=41;
+const APP_VERSION=42;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -3900,7 +4012,7 @@ navigator.storage.persisted().then(function(p){return p||navigator.storage.persi
 
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Jardel Notes", "cur": "jardelnotes-41", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
+var CFG={"name": "Jardel Notes", "cur": "jardelnotes-42", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;

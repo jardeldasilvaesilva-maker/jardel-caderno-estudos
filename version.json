@@ -1,8 +1,8 @@
 {
-  "version": "jardelnotes-41",
+  "version": "jardelnotes-42",
   "apkVersionCode": 154,
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/Jardel-Notes.apk",
   "notes": [
-    "Lembrete de revisao dos flashcards, destacar texto selecionado de amarelo e rever o audio da aula com destaque no rabisco do momento."
+    "Girar a selecao 15 graus por toque, copiar a pagina em Markdown e divisor de secao com titulo."
   ]
 }
