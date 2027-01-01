@@ -522,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 31/12/2026 — Jardel Notes v42 — 🔄 girar seleção, 📋 copiar em Markdown e ➖ divisor de seção</div>
+    <div class="ver">Atualizado em 01/01/2027 — Jardel Notes v43 — ┄ traço tracejado/pontilhado, ⭐ canetas favoritas e ↕️ abrir espaço</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -621,6 +621,7 @@ let beautify=localStorage.getItem("jardel-notes-beautify")!=="0";
 /* v36: caligrafia com cor/espessura proprias, travar objetos, anti zoom acidental */
 let pinchOff=false;try{pinchOff=localStorage.getItem("jardel-notes-pinch-off")==="1"}catch(e){}
 let penColor=COLORS[1],penSize=5,calliColor="#7c3aed",calliSize=9;
+let penStyle="solid";try{const _ps=localStorage.getItem("jardel-notes-pen-style");if(["solid","dash","dot"].includes(_ps))penStyle=_ps}catch(e){}
 try{const _cp=JSON.parse(localStorage.getItem("jardel-notes-calli")||"null");
  if(_cp&&/^#[0-9a-f]{6}$/i.test(_cp.c||""))calliColor=_cp.c;
  if(_cp&&[3,5,9,15].includes(+_cp.s))calliSize=+_cp.s}catch(e){}
@@ -1087,7 +1088,7 @@ function drawStroke(x,s){
  if(s.t==="eraserMarker"){x.globalAlpha=0.45;x.strokeStyle="#ea580c";x.lineWidth=s.w;x.setLineDash([16,12])}
  else if(s.t==="eraser"){x.globalCompositeOperation="destination-out";x.strokeStyle="rgba(0,0,0,1)";x.lineWidth=s.ev?s.w:s.w*6}
  else if(s.t==="marker"){x.globalAlpha=0.35;x.strokeStyle=s.c;x.lineWidth=s.w*5}
- else{x.strokeStyle=s.c;x.lineWidth=s.w}
+ else{x.strokeStyle=s.c;x.lineWidth=s.w;if(s.dash)x.setLineDash(dashPattern(s.dash,s.w))}
  const p=s.pts;
  x.beginPath();
  if(p.length===1){x.moveTo(p[0][0],p[0][1]);x.lineTo(p[0][0]+0.1,p[0][1]+0.1)}
@@ -1630,6 +1631,7 @@ for(const name of ["main","scratch"]){
   pushUndo();
   const w=tool==="eraser"?ERASER_SIZES[eraserIdx][0]:size*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);
   drawing={t:tool==="line"?"pen":(tool==="eraser"&&eraserOnlyMarker?"eraserMarker":tool),c:tool==="tape"?"#f9a8d4":color,w,pts:[p],line:tool==="line"||tool==="tape"};
+  if((tool==="pen"||tool==="line")&&penStyle!=="solid")drawing.dash=penStyle;
   if(audioRec&&audioRec.pageId===cur.id)drawing.at=Math.round((Date.now()-audioRec.startedAt)/100)/10;
   if(tool==="eraser")drawing.ev=2;
   sheetStrokes(name).push(drawing);redrawInk(name);
@@ -1769,7 +1771,13 @@ function buildToolbar(){
    +[["#facc15","Amarelo"],["#4ade80","Verde"],["#f9a8d4","Rosa"]].map(([c,n])=>`<button class="penbtn ${color===c&&tool==="marker"?"sel":""}" data-marker-color="${c}" aria-label="marca-texto ${n}"><span class="penbody markerpen" style="background:${c}"></span>${n}</button>`).join("")
    +(savedColors().length?`<span class="traylabel">Minhas cores</span>`+savedColors().map(c=>`<button class="penbtn ${color===c&&tool!=="marker"?"sel":""}" data-saved-color="${c}" aria-label="minha cor ${c}" title="Minha cor salva ${c}"><span class="penbody" style="background:${c}"></span></button>`).join("")+`<button class="penbtn" id="clearSavedColors" aria-label="Apagar minhas cores salvas" title="Apagar minhas cores salvas">🗑️</button>`:"")
    +`</span><input type="color" id="customColor" value="${/^#[0-9a-f]{6}$/i.test(color)?color:"#dc2626"}" title="Outra cor — ao escolher, ela fica salva em Minhas cores"><span class="tsep"></span>`
-   +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("");
+   +[[3,"P"],[5,"M"],[9,"G"],[15,"GG"]].map(([s,l])=>`<button class="sizebtn ${size===s?"sel":""}" data-size="${s}">${l}</button>`).join("")
+   +`<span class="traylabel">Traço</span>`
+   +[["solid","━","Traço contínuo"],["dash","┄","Traço tracejado"],["dot","┈","Traço pontilhado"]].map(([v,ic,n])=>`<button class="sizebtn ${penStyle===v?"sel":""}" data-penstyle="${v}" aria-label="${n}" title="${n} (caneta e linha)">${ic}</button>`).join("")
+   +`<span class="traylabel">Favoritas</span>`
+   +favPens().map((fp,i)=>`<button class="penbtn" data-favpen="${i}" aria-label="caneta favorita ${i+1}" title="Favorita: ${fp.tool==="calli"?"caligrafia":fp.tool==="marker"?"marca-texto":"caneta"} ${fp.c} tamanho ${fp.s}${fp.style&&fp.style!=="solid"?" "+(fp.style==="dash"?"tracejada":"pontilhada"):""}"><span class="penbody${fp.tool==="marker"?" markerpen":""}" style="background:${fp.c}"></span>⭐</button>`).join("")
+   +`<button class="penbtn" id="favSave" aria-label="Salvar caneta atual nas favoritas" title="Salvar a caneta atual (cor, tamanho e traço) nas favoritas">⭐➕</button>`
+   +(favPens().length?`<button class="penbtn" id="favClear" aria-label="Apagar canetas favoritas" title="Apagar as canetas favoritas">🗑️</button>`:"");
  }
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{switchTool(b.dataset.tool);zoomPan=(tool==="hand");buildToolbar();applyZoom();
   if(tool==="select")toast("Circule o rabisco com o laço para selecionar.");
@@ -1781,6 +1789,14 @@ function buildToolbar(){
  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{if(tool!=="calli")switchTool("pen");color=b.dataset.color;noteColorSize();zoomPan=false;buildToolbar();applyZoom()});
  document.querySelectorAll("[data-marker-color]").forEach(b=>b.onclick=()=>{switchTool("marker");color=b.dataset.markerColor;zoomPan=false;buildToolbar();applyZoom();toast("🖍️ Marca-texto pronto: passe por cima do que quer destacar.")});
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;noteColorSize();buildToolbar()});
+ document.querySelectorAll("[data-penstyle]").forEach(b=>b.onclick=()=>{penStyle=b.dataset.penstyle;
+  try{localStorage.setItem("jardel-notes-pen-style",penStyle)}catch(e){}buildToolbar();
+  toast(penStyle==="solid"?"━ Traço contínuo: a caneta volta ao normal."
+       :penStyle==="dash"?"┄ Traço TRACEJADO ligado para caneta e linha — ótimo para sublinhar e separar assunto."
+       :"┈ Traço PONTILHADO ligado para caneta e linha — ótimo para guia e contorno.")});
+ document.querySelectorAll("[data-favpen]").forEach(b=>b.onclick=()=>applyFavPen(+b.dataset.favpen));
+ const fsv=$("#favSave");if(fsv)fsv.onclick=saveFavPen;
+ const fcl=$("#favClear");if(fcl)fcl.onclick=async()=>{if(await askConfirm("Apagar canetas favoritas?","Apaga só as canetas salvas na barra. Os rabiscos já feitos não mudam.","Sim, apagar favoritas")){try{localStorage.removeItem("jardel-notes-fav-pens")}catch(e){}buildToolbar();toast("⭐ Canetas favoritas apagadas")}};
  document.querySelectorAll("[data-saved-color]").forEach(b=>b.onclick=()=>{if(tool!=="calli")switchTool("pen");color=b.dataset.savedColor;noteColorSize();zoomPan=false;buildToolbar();applyZoom();toast("🎨 Minha cor salva pronta para escrever ✓")});
  const csc=$("#clearSavedColors");if(csc)csc.onclick=async()=>{if(await askConfirm("Apagar minhas cores?","Apaga só a paleta de cores salvas. Os rabiscos já feitos não mudam.","Sim, apagar cores")){try{localStorage.removeItem("jardel-notes-saved-colors")}catch(e){}buildToolbar();toast("🎨 Cores salvas apagadas")}};
  const cc=$("#customColor");if(cc){cc.oninput=e=>{color=e.target.value};cc.onchange=e=>{if(tool!=="calli")switchTool("pen");color=e.target.value;noteColorSize();zoomPan=false;addSavedColor(color);buildToolbar();applyZoom();toast("🎨 Cor salva em Minhas cores ✓ Da próxima vez é só tocar nela.")}}
@@ -1857,6 +1873,7 @@ function moreMenu(){
  <button class="menuitem" id="mMd">📥 Importar Markdown<small>cole texto com # título, - lista e - [ ] tarefa, ou abra um arquivo .md — vira página bonita</small></button>
  <button class="menuitem" id="mMdCopy">📋 Copiar página em Markdown<small>textos, notas adesivas e transcrição viram texto pronto para colar em outro app</small></button>
  <button class="menuitem" id="mDivider">➖ Divisor de seção<small>linha com título para separar assuntos na mesma página</small></button>
+ <button class="menuitem" id="mSpace">↕️ Abrir espaço na página<small>empurra o que está abaixo para baixo e abre lugar para escrever no meio — sem apagar nada</small></button>
  <button class="menuitem" id="mCode">💻 Bloco de código<small>código numerado em caixinha escura, igual nos apps de anotação</small></button>
  <button class="menuitem" id="mFill">🎨 Preencher forma fechada<small>desenhe um círculo/quadro com a caneta e pinte por dentro com a cor atual</small></button>
  <button class="menuitem" id="mStats">📊 Meu estudo<small>seus números no Jardel Notes: páginas, favoritas, flashcards e seu perfil</small></button>
@@ -1898,6 +1915,7 @@ function moreMenu(){
  $("#mMd").onclick=()=>mdMenu();
  $("#mMdCopy").onclick=()=>copyPageMarkdown();
  $("#mDivider").onclick=()=>dividerMenu();
+ $("#mSpace").onclick=()=>spaceMenu();
  $("#mCode").onclick=()=>codeMenu();
  $("#mFill").onclick=()=>fillMenu();
  $("#mStats").onclick=()=>statsMenu();
@@ -2125,6 +2143,110 @@ document.addEventListener("keydown",e=>{
 
 
 
+
+
+/* ---------------- v43: traço tracejado/pontilhado, canetas favoritas, abrir espaço ----------------
+   Base: Notein (dez/2026: traço sólido/tracejado/pontilhado nas canetas),
+   Openink/Pen Notes (até 6 canetas favoritas salvas; "insert space" empurrando
+   o conteúdo para baixo) — aqui leve: o estilo é só um campo no traço, as
+   favoritas ficam no aparelho e abrir espaço move pontos, com desfazer. */
+function dashPattern(style,w){
+ const width=Math.max(1,+w||5);
+ if(style==="dash")return[width*4,width*2.6];
+ if(style==="dot")return[0.1,width*2.8];
+ return[];
+}
+function cleanFavPens(list){
+ const out=[];
+ for(const fp of (Array.isArray(list)?list:[])){
+  if(!fp||!["pen","calli","marker"].includes(fp.tool))continue;
+  if(!/^#[0-9a-f]{6}$/i.test(fp.c||""))continue;
+  if(![3,5,9,15].includes(+fp.s))continue;
+  const style=["solid","dash","dot"].includes(fp.style)?fp.style:"solid";
+  const item={tool:fp.tool,c:String(fp.c).toLowerCase(),s:+fp.s,style};
+  if(out.some(x=>x.tool===item.tool&&x.c===item.c&&x.s===item.s&&x.style===item.style))continue;
+  out.push(item);if(out.length>=6)break;
+ }
+ return out;
+}
+function favPens(){
+ try{return cleanFavPens(JSON.parse(localStorage.getItem("jardel-notes-fav-pens")||"[]"))}
+ catch(e){return[]}
+}
+function addFavPen(list,pen){
+ const clean=cleanFavPens([pen]);
+ if(!clean.length)return{list:cleanFavPens(list),added:false,full:false};
+ const cur=cleanFavPens(list);
+ if(cur.some(x=>x.tool===clean[0].tool&&x.c===clean[0].c&&x.s===clean[0].s&&x.style===clean[0].style))
+  return{list:cur,added:false,full:false};
+ if(cur.length>=6)return{list:cur,added:false,full:true};
+ return{list:[...cur,clean[0]],added:true,full:false};
+}
+function saveFavPen(){
+ const t=tool==="line"?"pen":tool;
+ if(!["pen","calli","marker"].includes(t)){
+  toast("⭐ Primeiro pegue a caneta, caligrafia ou marca-texto do seu jeito, depois toque em ⭐➕.");return;
+ }
+ const pen={tool:t,c:color,s:size,style:t==="pen"?penStyle:"solid"};
+ const r=addFavPen(favPens(),pen);
+ if(r.full){toast("⭐ Já tem 6 canetas favoritas. Apague com 🗑️ ao lado para salvar outra.");return}
+ if(!r.added){toast("⭐ Essa caneta já está nas favoritas ✓");return}
+ try{localStorage.setItem("jardel-notes-fav-pens",JSON.stringify(r.list))}catch(e){}
+ buildToolbar();
+ toast("⭐ Caneta salva nas favoritas ✓ Da próxima vez é só tocar nela na barra de baixo.");
+}
+function applyFavPen(i){
+ const fp=favPens()[i];if(!fp)return;
+ switchTool(fp.tool);color=fp.c;size=fp.s;
+ if(fp.tool==="pen"){penStyle=fp.style||"solid";
+  try{localStorage.setItem("jardel-notes-pen-style",penStyle)}catch(e){}}
+ noteColorSize();zoomPan=false;buildToolbar();applyZoom();
+ toast("⭐ Caneta favorita pronta: "+(fp.tool==="calli"?"caligrafia":fp.tool==="marker"?"marca-texto":"caneta")
+  +" no tamanho "+fp.s+(fp.tool==="pen"&&fp.style==="dash"?" tracejada":fp.tool==="pen"&&fp.style==="dot"?" pontilhada":"")+" ✓");
+}
+function spacePlan(items,cut,dy,h,canGrow){
+ const movable=(items||[]).filter(it=>it&&!it.locked&&it.y1>=cut);
+ if(!movable.length)return{dy:0,moved:0,newH:h,lockedStayed:0};
+ const lockedStayed=(items||[]).filter(it=>it&&it.locked&&it.y1>=cut).length;
+ let applied=Math.max(0,dy||0);
+ if(!canGrow){
+  const maxY2=Math.max(...movable.map(it=>it.y2));
+  applied=Math.min(applied,Math.max(0,h-maxY2));
+ }
+ return{dy:applied,moved:applied>0?movable.length:0,
+        newH:canGrow?h+applied:h,lockedStayed};
+}
+function spaceMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para abrir espaço.");return}
+ const h=pageH();
+ const opts=[[Math.round(h/3),"⬆️ Abrir espaço no terço de cima","empurra o que está abaixo do terço de cima"],
+             [Math.round(h/2),"↕️ Abrir espaço no meio","empurra o que está abaixo do meio da página"],
+             [Math.round(h*2/3),"⬇️ Abrir espaço no terço de baixo","empurra só o que está bem embaixo"]];
+ modal(`<h3>↕️ Abrir espaço na página</h3>
+ <p>Abre um vão para escrever no meio, <b>sem apagar nada</b>: o que está abaixo do ponto escolhido desce. Objeto travado 🔒 fica no lugar. Se não gostar, <b>↩️ Desfazer</b> volta tudo.</p>`
+  +opts.map(([cut,label,sub])=>`<button class="menuitem" data-space="${cut}">${label}<small>${sub}</small></button>`).join("")
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ document.querySelectorAll("[data-space]").forEach(b=>b.onclick=()=>applySpace(+b.dataset.space));
+}
+async function applySpace(cut){
+ const dy=240,canGrow=!(cur.bg==="imagem"&&cur.img);
+ const items=cur.strokes.map(st=>{const bb=strokeBBox(st);return{st,y1:bb.y1,y2:bb.y2,locked:!!st.locked}});
+ const plan=spacePlan(items,cut,dy,pageH(),canGrow);
+ closeModal();
+ if(!plan.moved){
+  toast(canGrow?"↕️ Não tem nada abaixo desse ponto para empurrar. Escolha um ponto mais acima."
+               :"↕️ Sem espaço para empurrar nesta página de print (o print não pode esticar).");
+  return;
+ }
+ pushUndo();
+ for(const it of items)if(!it.locked&&it.y1>=cut)
+  it.st.pts=it.st.pts.map(pt=>[pt[0],pt[1]+plan.dy]);
+ if(canGrow&&plan.newH!==cur.h){cur.h=plan.newH;await drawBg("main")}
+ clearSelection();redrawInk("main");scheduleSave();
+ toast("↕️ Espaço aberto ✓ "+plan.moved+" item(ns) desceram"
+  +(plan.lockedStayed?"; "+plan.lockedStayed+" travado(s) 🔒 ficaram no lugar":"")
+  +". Escreva no vão; ↩️ Desfazer volta atrás.");
+}
 
 /* ---------------- v42: girar seleção, copiar em Markdown, divisor de seção ----------------
    Base: Goodnotes 7.2.4 de 29/12/2026 (laço duplicando/girando objetos) e
@@ -3795,8 +3917,9 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
  <p>2️⃣8️⃣ <b>Novidades v40:</b> folhas novas <b>🔺 isométrica</b> (triângulos, desenho 3D) e <b>🎼 musical</b> (pautas de 5 linhas) em <b>Nova página</b> e em <b>Trocar tipo de folha</b>; <b>☰ Mais → 💧 Marca d'água ao enviar</b> coloca seu nome/texto só no <b>PDF/PNG que você mandar</b> (a folha salva não muda; desligada por padrão); e no <b>🎙️ Áudio da aula</b>, <b>⏪ Voltar 10s</b> e <b>⏩ Avançar 10s</b> para rever a explicação.</p>
  <p>2️⃣9️⃣ <b>Novidades v41:</b> <b>☰ Mais → ⏰ Lembrete de revisão</b> marca um horário para revisar os flashcards (o aviso aparece ao abrir o app); selecione um <b>texto</b> com o laço e toque em <b>🖍️ Destacar</b> na barra de seleção para pintar o fundo de amarelo; e no <b>🎙️ Áudio da aula</b>, <b>🔦 Rever com destaque</b> deixa forte o rabisco do momento que está tocando e apaga o resto (o PDF/PNG continua normal).</p>
- <p>3️⃣0️⃣ <b>Novidades v42:</b> selecione com o laço e toque em <b>🔄 Girar</b> na barra de seleção para girar o rabisco/texto <b>15° por toque</b> (24 toques volta ao normal); <b>☰ Mais → 📋 Copiar página em Markdown</b> copia os textos, notas adesivas e a transcrição como texto pronto para colar em outro app; e <b>☰ Mais → ➖ Divisor de seção</b> cola uma linha com título para separar assuntos na mesma página.</p>
- <p>3️⃣1️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>3️⃣0️⃣ <b>Novidades v43:</b> na barra de baixo, <b>Traço ━ ┄ ┈</b> troca a caneta/linha entre contínuo, <b>tracejado</b> e <b>pontilhado</b>; <b>⭐➕</b> salva a caneta atual (cor, tamanho e traço) nas <b>Favoritas</b> para voltar num toque (até 6); e <b>☰ Mais → ↕️ Abrir espaço na página</b> empurra o que está abaixo para baixo e abre lugar para escrever no meio, sem apagar nada (desfazer volta atrás).</p>
+ <p>3️⃣1️⃣ <b>Novidades v42:</b> selecione com o laço e toque em <b>🔄 Girar</b> na barra de seleção para girar o rabisco/texto <b>15° por toque</b> (24 toques volta ao normal); <b>☰ Mais → 📋 Copiar página em Markdown</b> copia os textos, notas adesivas e a transcrição como texto pronto para colar em outro app; e <b>☰ Mais → ➖ Divisor de seção</b> cola uma linha com título para separar assuntos na mesma página.</p>
+ <p>3️⃣2️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3866,7 +3989,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=42;
+const APP_VERSION=43;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -4012,7 +4135,7 @@ navigator.storage.persisted().then(function(p){return p||navigator.storage.persi
 
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Jardel Notes", "cur": "jardelnotes-42", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
+var CFG={"name": "Jardel Notes", "cur": "jardelnotes-43", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;

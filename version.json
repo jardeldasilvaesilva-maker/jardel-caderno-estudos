@@ -1,8 +1,8 @@
 {
-  "version": "jardelnotes-42",
+  "version": "jardelnotes-43",
   "apkVersionCode": 155,
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/Jardel-Notes.apk",
   "notes": [
-    "Girar a selecao 15 graus por toque, copiar a pagina em Markdown e divisor de secao com titulo."
+    "Traco tracejado e pontilhado na caneta, canetas favoritas salvas na barra e abrir espaco no meio da pagina empurrando o que esta abaixo."
   ]
 }
