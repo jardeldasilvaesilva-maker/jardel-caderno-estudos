@@ -522,7 +522,7 @@ input[type=color]{width:44px;height:44px;min-height:44px}
     <div class="selpagesbar" id="selPagesBar"></div>
     <div class="pages" id="pagesGrid"></div>
     <div class="tip">💡 <b>Dica:</b> tire print da questão no vídeo ou no app, volte aqui e toque em <b>“Nova página” → “Print da galeria”</b>. Tudo salva sozinho neste aparelho, mesmo sem internet.</div>
-    <div class="ver">Atualizado em 01/01/2027 — Jardel Notes v43 — ┄ traço tracejado/pontilhado, ⭐ canetas favoritas e ↕️ abrir espaço</div>
+    <div class="ver">Atualizado em 02/01/2027 — Jardel Notes v44 — 📐 régua/transferidor, 🧩 página modelo e 🕐 carimbo de data</div>
   </div>
   <div class="fabbar">
     <button class="btn" id="btnNewPage">➕ Nova página</button>
@@ -1874,6 +1874,9 @@ function moreMenu(){
  <button class="menuitem" id="mMdCopy">📋 Copiar página em Markdown<small>textos, notas adesivas e transcrição viram texto pronto para colar em outro app</small></button>
  <button class="menuitem" id="mDivider">➖ Divisor de seção<small>linha com título para separar assuntos na mesma página</small></button>
  <button class="menuitem" id="mSpace">↕️ Abrir espaço na página<small>empurra o que está abaixo para baixo e abre lugar para escrever no meio — sem apagar nada</small></button>
+ <button class="menuitem" id="mRuler">📐 Régua e transferidor<small>régua com centímetros ou transferidor de ângulos colados na página — mova com Selecionar</small></button>
+ <button class="menuitem" id="mTemplate">🧩 Página modelo<small>salve esta página como modelo e cole o mesmo desenho em outras páginas</small></button>
+ <button class="menuitem" id="mStamp">🕐 Carimbo de data e hora<small>marca quando você estudou esta página, no cantinho</small></button>
  <button class="menuitem" id="mCode">💻 Bloco de código<small>código numerado em caixinha escura, igual nos apps de anotação</small></button>
  <button class="menuitem" id="mFill">🎨 Preencher forma fechada<small>desenhe um círculo/quadro com a caneta e pinte por dentro com a cor atual</small></button>
  <button class="menuitem" id="mStats">📊 Meu estudo<small>seus números no Jardel Notes: páginas, favoritas, flashcards e seu perfil</small></button>
@@ -1916,6 +1919,9 @@ function moreMenu(){
  $("#mMdCopy").onclick=()=>copyPageMarkdown();
  $("#mDivider").onclick=()=>dividerMenu();
  $("#mSpace").onclick=()=>spaceMenu();
+ $("#mRuler").onclick=()=>rulerMenu();
+ $("#mTemplate").onclick=()=>templateMenu();
+ $("#mStamp").onclick=()=>{closeModal();stampNow()};
  $("#mCode").onclick=()=>codeMenu();
  $("#mFill").onclick=()=>fillMenu();
  $("#mStats").onclick=()=>statsMenu();
@@ -2144,6 +2150,102 @@ document.addEventListener("keydown",e=>{
 
 
 
+
+
+/* ---------------- v44: régua/transferidor, página modelo, carimbo de data ----------------
+   Base: Notability/Noteshelf (régua de medir na página, modelos/templates
+   reutilizáveis) e OneNote (carimbo de data/hora) — aqui leve: tudo vira
+   traço comum na página, modelo fica no aparelho, sem custo e sem internet. */
+function rulerStrokes(n){
+ const y=240+(n%5)*150,x0=70,x1=1030,out=[];
+ out.push({t:"rect",c:"#fef3c7",pts:[[x0,y],[x1,y+92]]});
+ out.push({t:"pen",c:"#92400e",w:4,pts:[[x0,y],[x1,y],[x1,y+92],[x0,y+92],[x0,y]]});
+ for(let cm=0;cm<=20;cm++){
+  const x=x0+cm*((x1-x0)/20),big=cm%5===0;
+  out.push({t:"pen",c:"#92400e",w:3,pts:[[x,y],[x,y+(big?44:26)]]});
+  if(big)out.push({t:"text",c:"#92400e",size:30,pts:[[x-10,y+82]],text:String(cm)});
+ }
+ out.push({t:"text",c:"#92400e",size:28,pts:[[x1-70,y+82]],text:"cm"});
+ return out;
+}
+function protractorStrokes(n){
+ const cx=550,cy=560+(n%3)*120,r=330,out=[],arc=[];
+ for(let d=0;d<=180;d+=3){const a=Math.PI*d/180;arc.push([cx-r*Math.cos(a),cy-r*Math.sin(a)])}
+ out.push({t:"pen",c:"#0e7490",w:4,pts:arc});
+ out.push({t:"pen",c:"#0e7490",w:4,pts:[[cx-r,cy],[cx+r,cy]]});
+ for(let d=0;d<=180;d+=10){
+  const a=Math.PI*d/180,big=d%30===0,r1=r-(big?52:30);
+  out.push({t:"pen",c:"#0e7490",w:3,pts:[[cx-r1*Math.cos(a),cy-r1*Math.sin(a)],[cx-r*Math.cos(a),cy-r*Math.sin(a)]]});
+  if(big)out.push({t:"text",c:"#0e7490",size:30,pts:[[cx-(r-92)*Math.cos(a)-24,cy-(r-92)*Math.sin(a)+10]],text:String(d)+"°"});
+ }
+ out.push({t:"text",c:"#0e7490",size:34,pts:[[cx-14,cy+44]],text:"●"});
+ return out;
+}
+function rulerMenu(){
+ if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar a régua.");return}
+ modal(`<h3>📐 Régua e transferidor</h3><p>Cola na página como desenho comum: mova, aumente e apague com <b>⬚ Selecionar</b>. A régua é de referência na folha (não é medida real da tela).</p>
+ <button class="menuitem" data-ruler="regua">📏 Régua de 20 cm<small>com marcações de centímetro em centímetro</small></button>
+ <button class="menuitem" data-ruler="transferidor">📐 Transferidor 0° a 180°<small>para medir e desenhar ângulos</small></button>
+ <button class="btn soft" style="width:100%" onclick="closeModal()">Cancelar</button>`);
+ document.querySelectorAll("[data-ruler]").forEach(b=>b.onclick=()=>{
+  const kind=b.dataset.ruler,n=(cur.strokes||[]).filter(st=>st.ruler).length;
+  const list=(kind==="regua"?rulerStrokes(n):protractorStrokes(n)).map(st=>({...st,ruler:kind}));
+  pushUndo();cur.strokes.push(...list);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",list);
+  toast(kind==="regua"?"📏 Régua colada ✓ Arraste a caixa laranja para o lugar certo.":"📐 Transferidor colado ✓ Arraste a caixa laranja para o lugar certo.");
+ });
+}
+function cleanTemplates(list){
+ if(!Array.isArray(list))return[];
+ return list.filter(t=>t&&typeof t.name==="string"&&t.name.trim()&&Array.isArray(t.strokes)&&t.strokes.length)
+  .map(t=>({name:t.name.trim().slice(0,40),strokes:t.strokes})).slice(0,6);
+}
+function loadTemplates(){try{return cleanTemplates(JSON.parse(localStorage.getItem("jardel-notes-templates")||"[]"))}catch(e){return[]}}
+function templateMenu(){
+ const list=loadTemplates();
+ modal(`<h3>🧩 Página modelo</h3><p>Salve o desenho desta página (rabiscos, textos e adesivos) como <b>modelo</b> e cole igual em qualquer página — ótimo para cabeçalho de revisão. Até 6 modelos, guardados neste aparelho. O print/fundo não entra no modelo.</p>`
+  +`<button class="menuitem" id="tplSave">💾 Salvar esta página como modelo<small>${(cur.strokes||[]).length} item(ns) nesta página agora</small></button>`
+  +list.map((t,i)=>`<button class="menuitem" data-tpl="${i}">🧩 ${esc(t.name)}<small>${t.strokes.length} item(ns) — toque para colar nesta página</small></button>`).join("")
+  +(list.length?`<button class="menuitem" id="tplClear">🗑️ Apagar todos os modelos<small>apaga só os modelos salvos; as páginas não mudam</small></button>`:"")
+  +`<button class="btn soft" style="width:100%" onclick="closeModal()">Fechar</button>`);
+ $("#tplSave").onclick=async()=>{
+  if(!(cur.strokes||[]).length){toast("🧩 Esta página está vazia: desenhe o modelo primeiro, depois salve.");return}
+  if(list.length>=6){toast("🧩 Já tem 6 modelos. Apague os modelos para salvar outro.");return}
+  closeModal();
+  const name=await askText("🧩 Nome do modelo","Ex.: Cabeçalho de revisão, Quadro de sinais vitais…","","Salvar modelo");
+  if(name===null||!name.trim())return;
+  const strokes=JSON.parse(JSON.stringify(cur.strokes)).map(st=>{delete st.locked;return st});
+  const next=cleanTemplates([...list,{name:name.trim(),strokes}]);
+  try{localStorage.setItem("jardel-notes-templates",JSON.stringify(next))}
+  catch(e){toast("🧩 Modelo grande demais para guardar neste aparelho. Tente uma página com menos desenho.");return}
+  toast("🧩 Modelo \""+name.trim().slice(0,40)+"\" salvo ✓ Cole em qualquer página em ☰ Mais → 🧩 Página modelo.");
+ };
+ document.querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{
+  if(cur&&cur.locked){closeModal();toast("🔒 Página travada: destrave em ☰ Mais para colar o modelo.");return}
+  const t=list[+b.dataset.tpl];if(!t)return;
+  const copies=JSON.parse(JSON.stringify(t.strokes));
+  pushUndo();cur.strokes.push(...copies);closeModal();redrawInk("main");scheduleSave();
+  tool="select";buildToolbar();setSelection("main",copies);
+  toast("🧩 Modelo \""+t.name+"\" colado ✓ Arraste a caixa laranja se quiser mudar de lugar.");
+ });
+ const tc=$("#tplClear");
+ if(tc)tc.onclick=async()=>{closeModal();
+  if(await askConfirm("Apagar os modelos?","Apaga só os modelos salvos neste aparelho. As páginas já feitas não mudam.","Sim, apagar modelos")){
+   try{localStorage.removeItem("jardel-notes-templates")}catch(e){}
+   toast("🧩 Modelos apagados")}};
+}
+function stampText(d){
+ const p2=v=>String(v).padStart(2,"0");
+ return "🕐 "+p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()+" "+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+function stampNow(){
+ if(cur&&cur.locked){toast("🔒 Página travada: destrave em ☰ Mais para carimbar.");return}
+ const n=(cur.strokes||[]).filter(st=>st.stamp).length;
+ const st={t:"text",c:"#0b4f47",size:36,pts:[[60,80+(n%8)*64]],text:stampText(new Date()),stamp:true};
+ pushUndo();cur.strokes.push(st);redrawInk("main");scheduleSave();
+ tool="select";buildToolbar();setSelection("main",[st]);
+ toast(st.text+" — carimbo colado ✓ Arraste para o cantinho que quiser.");
+}
 
 /* ---------------- v43: traço tracejado/pontilhado, canetas favoritas, abrir espaço ----------------
    Base: Notein (dez/2026: traço sólido/tracejado/pontilhado nas canetas),
@@ -3917,9 +4019,10 @@ $("#btnHelp").onclick=()=>modal(`<h3>Como usar</h3>
  <p>2️⃣7️⃣ <b>Novidades v39:</b> <b>☰ Mais → 🏷️ Adesivos de estudo</b> cola estrela, certo, atenção, seta e outros na página (mova e aumente com <b>⬚ Selecionar</b>); no <b>🎙️ Áudio da aula</b>, escolha a <b>🎧 velocidade</b> 0,7x, 1x, 1,25x ou 1,5x; e no <b>📕 Baixar PDF</b>, ligue a <b>📄 margem branca</b> para a impressora não cortar as bordas.</p>
  <p>2️⃣8️⃣ <b>Novidades v40:</b> folhas novas <b>🔺 isométrica</b> (triângulos, desenho 3D) e <b>🎼 musical</b> (pautas de 5 linhas) em <b>Nova página</b> e em <b>Trocar tipo de folha</b>; <b>☰ Mais → 💧 Marca d'água ao enviar</b> coloca seu nome/texto só no <b>PDF/PNG que você mandar</b> (a folha salva não muda; desligada por padrão); e no <b>🎙️ Áudio da aula</b>, <b>⏪ Voltar 10s</b> e <b>⏩ Avançar 10s</b> para rever a explicação.</p>
  <p>2️⃣9️⃣ <b>Novidades v41:</b> <b>☰ Mais → ⏰ Lembrete de revisão</b> marca um horário para revisar os flashcards (o aviso aparece ao abrir o app); selecione um <b>texto</b> com o laço e toque em <b>🖍️ Destacar</b> na barra de seleção para pintar o fundo de amarelo; e no <b>🎙️ Áudio da aula</b>, <b>🔦 Rever com destaque</b> deixa forte o rabisco do momento que está tocando e apaga o resto (o PDF/PNG continua normal).</p>
- <p>3️⃣0️⃣ <b>Novidades v43:</b> na barra de baixo, <b>Traço ━ ┄ ┈</b> troca a caneta/linha entre contínuo, <b>tracejado</b> e <b>pontilhado</b>; <b>⭐➕</b> salva a caneta atual (cor, tamanho e traço) nas <b>Favoritas</b> para voltar num toque (até 6); e <b>☰ Mais → ↕️ Abrir espaço na página</b> empurra o que está abaixo para baixo e abre lugar para escrever no meio, sem apagar nada (desfazer volta atrás).</p>
- <p>3️⃣1️⃣ <b>Novidades v42:</b> selecione com o laço e toque em <b>🔄 Girar</b> na barra de seleção para girar o rabisco/texto <b>15° por toque</b> (24 toques volta ao normal); <b>☰ Mais → 📋 Copiar página em Markdown</b> copia os textos, notas adesivas e a transcrição como texto pronto para colar em outro app; e <b>☰ Mais → ➖ Divisor de seção</b> cola uma linha com título para separar assuntos na mesma página.</p>
- <p>3️⃣2️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
+ <p>3️⃣0️⃣ <b>Novidades v44:</b> <b>☰ Mais → 📐 Régua e transferidor</b> cola régua com centímetros ou transferidor de ângulos na página (mova com <b>⬚ Selecionar</b>); <b>🧩 Página modelo</b> salva o desenho desta página para colar igual em outras (até 6 modelos); e <b>🕐 Carimbo de data e hora</b> marca quando você estudou.</p>
+ <p>3️⃣1️⃣ <b>Novidades v43:</b> na barra de baixo, <b>Traço ━ ┄ ┈</b> troca a caneta/linha entre contínuo, <b>tracejado</b> e <b>pontilhado</b>; <b>⭐➕</b> salva a caneta atual (cor, tamanho e traço) nas <b>Favoritas</b> para voltar num toque (até 6); e <b>☰ Mais → ↕️ Abrir espaço na página</b> empurra o que está abaixo para baixo e abre lugar para escrever no meio, sem apagar nada (desfazer volta atrás).</p>
+ <p>3️⃣2️⃣ <b>Novidades v42:</b> selecione com o laço e toque em <b>🔄 Girar</b> na barra de seleção para girar o rabisco/texto <b>15° por toque</b> (24 toques volta ao normal); <b>☰ Mais → 📋 Copiar página em Markdown</b> copia os textos, notas adesivas e a transcrição como texto pronto para colar em outro app; e <b>☰ Mais → ➖ Divisor de seção</b> cola uma linha com título para separar assuntos na mesma página.</p>
+ <p>3️⃣3️⃣ Tudo <b>salva sozinho</b>. Para mandar a página pronta, toque em <b>↗ Enviar</b>.</p>
  <button class="btn" style="width:100%" onclick="closeModal()">Entendi</button>`);
 
 
@@ -3989,7 +4092,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 /* v19/v21: atualização automática ao abrir, faixa compacta */
-const APP_VERSION=43;
+const APP_VERSION=44;
 const UPDATE_SITE="https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/";
 const UPDATE_APK="https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk";
 const IS_APK=location.protocol==="file:";
@@ -4135,7 +4238,7 @@ navigator.storage.persisted().then(function(p){return p||navigator.storage.persi
 
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Jardel Notes", "cur": "jardelnotes-43", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
+var CFG={"name": "Jardel Notes", "cur": "jardelnotes-44", "url": "https://jardeldasilvaesilva-maker.github.io/jardel-caderno-estudos/version.json", "apk": "https://github.com/jardeldasilvaesilva-maker/jardel-caderno-estudos/releases/download/apk-v1.0.0/Jardel-Notes.apk", "color": "#0ea5a4"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;
